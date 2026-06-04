@@ -1,0 +1,105 @@
+plugins {
+    id 'java-library'
+    id 'jacoco'
+    id 'maven-publish'
+}
+
+group = 'com.lantz'
+version = '1.2.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    // Target Java 21 bytecode so the library is usable by any Java 21+ project.
+    // None of the library code uses Java 25-specific APIs.
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+repositories {
+    mavenCentral()
+}
+
+// Explicit versions — libraries must not rely on BOM version management in
+// published metadata (the POM would contain versionless dependencies).
+// Aligned with the versions Spring Boot 3.5.3 selects.
+ext {
+    springVersion   = '6.2.8'
+    jacksonVersion  = '2.18.3'
+    slf4jVersion    = '2.0.16'
+    springBootVersion = '3.5.3'
+    junitVersion    = '5.11.4'
+    mockitoVersion  = '5.14.2'
+}
+
+dependencies {
+    // Spring MVC — provided at runtime by web Spring Boot applications.
+    compileOnly "org.springframework:spring-webmvc:${springVersion}"
+
+    // Spring Boot (auto-configuration + CommandLineRunner) — provided at runtime.
+    compileOnly "org.springframework.boot:spring-boot:${springBootVersion}"
+    compileOnly "org.springframework.boot:spring-boot-autoconfigure:${springBootVersion}"
+
+    // SLF4J API — provided transitively by Spring at runtime.
+    compileOnly "org.slf4j:slf4j-api:${slf4jVersion}"
+
+    // Jackson is part of the public API (ArrayNode/ObjectNode in McpToolProvider).
+    api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
+
+    // ── Test ──────────────────────────────────────────────────────────────────
+    testImplementation "org.springframework.boot:spring-boot-starter-web:${springBootVersion}"
+    testImplementation "org.springframework.boot:spring-boot-starter-test:${springBootVersion}"
+    testImplementation "org.mockito:mockito-core:${mockitoVersion}"
+    testRuntimeOnly    "org.junit.platform:junit-platform-launcher:1.11.4"
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    finalizedBy jacocoTestReport
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required  = true
+        html.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.95
+            }
+        }
+    }
+}
+
+check.dependsOn jacocoTestCoverageVerification
+
+// ── Publishing ────────────────────────────────────────────────────────────────
+java {
+    withSourcesJar()
+    withJavadocJar()
+}
+
+publishing {
+    publications {
+        maven(MavenPublication) {
+            groupId    = 'com.lantz'
+            artifactId = 'mcpserver'
+            from components.java
+
+            pom {
+                name        = 'MCP Server Library'
+                description = 'Reusable Spring MVC MCP (Model Context Protocol) server — ' +
+                              'JSON-RPC 2.0 / Streamable HTTP transport'
+            }
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
+}

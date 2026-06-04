@@ -1,0 +1,336 @@
+# mcpserver
+
+A minimal, framework-agnostic **MCP (Model Context Protocol) server library** for Spring Boot.
+Implements the JSON-RPC 2.0 / Streamable HTTP transport (`POST /mcp`, `GET /mcp → 405`).
+
+Requires only two dependencies: **spring-webmvc** (provided by your app) and **jackson-databind**.
+
+---
+
+## Installation
+
+Published to local Maven. Add to your project:
+
+**`build.gradle`**
+```groovy
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'com.lantz:mcpserver:1.2.0'
+}
+```
+
+**`pom.xml`**
+```xml
+<dependency>
+    <groupId>com.lantz</groupId>
+    <artifactId>mcpserver</artifactId>
+    <version>1.2.0</version>
+</dependency>
+```
+
+---
+
+## Quick start
+
+### 1. Implement `McpToolProvider`
+
+`McpToolProvider` is a **single-abstract-method interface** — implement only `toolDefinitions()`.
+All routing, dispatch, and catalog-building are provided as `default` methods.
+
+```java
+@Component
+public class MyTools implements McpToolProvider {
+
+    @Override
+    public List<ToolDefinition> toolDefinitions() {
+        return List.of(
+            ToolDefinition.of(
+                "greet",
+                "Returns a personalised greeting. Use when the user asks to be greeted.",
+                List.of(new ToolParameter("name", "The name to greet.")),
+                prompt -> prompt.toLowerCase().contains("greet"),
+                (args, memoryKey) -> {
+                    String name = args.path("name").asText("World");
+                    JsonNodeFactory f = JsonNodeFactory.instance;
+                    return f.arrayNode().add(
+                        f.objectNode().put("type", "text").put("text", "Hello, " + name + "!"));
+                }
+            )
+        );
+    }
+}
+```
+
+### 2. Register `McpController`
+
+`McpController` is a `@RestController` — Spring Boot auto-discovers it via component scan as
+long as your app scans the `com.lantz.mcp` package.
+
+```java
+@SpringBootApplication
+@ComponentScan({"com.example.myapp", "com.lantz.mcp"})
+public class MyApplication {
+    public static void main(String[] args) {
+        SpringApplication.run(MyApplication.class, args);
+    }
+}
+```
+
+Or, if `com.lantz.mcp` is already on the class path and your app's base package is
+`com.example`, you can register the controller explicitly:
+
+```java
+@Bean
+public McpController mcpController(McpToolProvider tools) {
+    return new McpController(tools);
+}
+```
+
+### 3. Configure Claude Code (or any MCP client)
+
+Add to `~/.claude/settings.json`:
+```json
+{
+  "mcpServers": {
+    "my-server": {
+      "url": "http://localhost:8080/mcp",
+      "timeout": 60000
+    }
+  }
+}
+```
+
+---
+
+## Core concepts
+
+### `ToolDefinition`
+
+Each tool is fully self-contained in a `ToolDefinition`:
+
+| Method | Purpose |
+|--------|---------|
+| `name()` | MCP tool identifier (e.g. `"generate_image"`) |
+| `description()` | LLM-readable description of *when* to call the tool |
+| `parameters()` | Ordered list of `Parameter(name, description)` for the MCP `inputSchema` |
+| `hasTool(String prompt)` | Returns `true` if the prompt warrants calling this tool |
+| `executeTool(JsonNode args, String memoryKey)` | Executes the tool; returns MCP content blocks |
+
+Use the static factory to avoid boilerplate:
+
+```java
+ToolDefinition.of(
+    "tool_name",           // name
+    "When to use this...", // description (shown to the LLM in tools/list)
+    List.of(               // parameters → inputSchema
+        new ToolParameter("param1", "What param1 means")
+    ),
+    prompt -> prompt.contains("keyword"),   // hasTool predicate
+    (args, memoryKey) -> {                  // Executor lambda
+        String value = args.path("param1").asText();
+        // ... do work ...
+        return buildTextContent("Result: " + value);
+    }
+)
+```
+
+### `McpToolProvider`
+
+Implement only `toolDefinitions()`. The interface provides everything else:
+
+```
+toolDefinitions()              ← implement this (required)
+mcpServerName()                ← override for a custom server identity (optional, default: "mcp-server")
+mcpServerVersion()             ← override for a custom server version  (optional, default: "1.0.0")
+    │
+    ├── findMcpTool(prompt)        iterates list, returns first matching tool name (or null)
+    ├── dispatchToolCall(...)      finds by name (case-insensitive), calls executeTool()
+    ├── getToolInfo()              builds MCP tools/list catalog JSON; cached per class
+    └── buildInitializeResult(body) builds the initialize response ObjectNode;
+                                    called by both McpController and StdioMcpServer
+```
+
+`mcpServerName()` and `mcpServerVersion()` appear in the MCP `initialize` response under
+`serverInfo`. Override them to give the handshake a meaningful identity:
+
+```java
+@Override public String mcpServerName()    { return "my-weather-service"; }
+@Override public String mcpServerVersion() { return "2.1.0"; }
+```
+
+### `McpController`
+
+A `@RestController @RequestMapping("/mcp")` that handles the MCP Streamable HTTP transport:
+
+| Request | Behaviour |
+|---------|-----------|
+| `POST /mcp` — `initialize` | Handshake; assigns `Mcp-Session-Id` header |
+| `POST /mcp` — `notifications/*` (no `id`) | 202 No Content |
+| `POST /mcp` — `ping` | Empty result |
+| `POST /mcp` — `tools/list` | Delegates to `McpToolProvider.getToolInfo()` |
+| `POST /mcp` — `tools/call` | Delegates to `McpToolProvider.dispatchToolCall()` |
+| `POST /mcp` — unknown method | JSON-RPC error `-32601` |
+| `GET /mcp` | 405 Method Not Allowed (no SSE channel) |
+
+---
+
+## Content blocks
+
+`executeTool` must return an `ArrayNode` of MCP content blocks.
+
+**Text block:**
+```java
+JsonNodeFactory f = JsonNodeFactory.instance;
+return f.arrayNode().add(
+    f.objectNode().put("type", "text").put("text", "Your result here")
+);
+```
+
+**Image block (inline PNG):**
+```java
+String base64 = Base64.getEncoder().encodeToString(imageBytes);
+return f.arrayNode()
+    .add(f.objectNode().put("type", "text").put("text", "Image generated"))
+    .add(f.objectNode().put("type", "image").put("data", base64).put("mimeType", "image/png"));
+```
+
+---
+
+## Complete example — multiple tools
+
+```java
+@Component
+public class WeatherTools implements McpToolProvider {
+
+    private final WeatherService weather;
+    private final MapService maps;
+
+    public WeatherTools(WeatherService weather, MapService maps) {
+        this.weather = weather;
+        this.maps = maps;
+    }
+
+    @Override
+    public List<ToolDefinition> toolDefinitions() {
+        return List.of(currentWeather(), forecastTool(), mapTool());
+    }
+
+    private ToolDefinition currentWeather() {
+        return ToolDefinition.of(
+            "get_current_weather",
+            "Use this tool to get the current weather for a city or location. " +
+            "Call it when the user asks about the weather right now.",
+            List.of(
+                new ToolParameter("location", "City name or coordinates."),
+                new ToolParameter("units",    "Temperature units: celsius or fahrenheit.")
+            ),
+            prompt -> {
+                String lower = prompt.toLowerCase();
+                return lower.contains("weather") || lower.contains("temperature");
+            },
+            (args, key) -> {
+                String loc   = args.path("location").asText("unknown");
+                String units = args.path("units").asText("celsius");
+                WeatherData data = weather.getCurrent(loc, units);
+                JsonNodeFactory f = JsonNodeFactory.instance;
+                return f.arrayNode().add(
+                    f.objectNode().put("type", "text")
+                        .put("text", data.summary()));
+            }
+        );
+    }
+
+    private ToolDefinition forecastTool() {
+        return ToolDefinition.of(
+            "get_weather_forecast",
+            "Use this when the user asks about future weather — tomorrow, this week, next weekend, etc.",
+            List.of(
+                new ToolParameter("location", "City name."),
+                new ToolParameter("days",     "Number of days ahead (1–7).")
+            ),
+            prompt -> prompt.toLowerCase().contains("forecast")
+                   || prompt.toLowerCase().contains("tomorrow"),
+            (args, key) -> {
+                String loc = args.path("location").asText();
+                int days   = args.path("days").asInt(3);
+                return buildText(weather.getForecast(loc, days).summary());
+            }
+        );
+    }
+
+    private ToolDefinition mapTool() {
+        return ToolDefinition.of(
+            "get_map",
+            "Returns a map image for a location. Use when the user asks to see a map.",
+            List.of(new ToolParameter("location", "Place to show on the map.")),
+            prompt -> prompt.toLowerCase().contains("map"),
+            (args, key) -> {
+                byte[] png = maps.getPng(args.path("location").asText());
+                String b64 = java.util.Base64.getEncoder().encodeToString(png);
+                JsonNodeFactory f = JsonNodeFactory.instance;
+                return f.arrayNode()
+                    .add(f.objectNode().put("type", "text").put("text", "Map generated"))
+                    .add(f.objectNode().put("type","image").put("data",b64).put("mimeType","image/png"));
+            }
+        );
+    }
+
+    private static ArrayNode buildText(String text) {
+        JsonNodeFactory f = JsonNodeFactory.instance;
+        return f.arrayNode().add(f.objectNode().put("type", "text").put("text", text));
+    }
+}
+```
+
+---
+
+## Tool catalog (tools/list response)
+
+`McpToolProvider.getToolInfo()` builds this automatically from the `ToolDefinition` list:
+
+```json
+{
+  "tools": [
+    {
+      "name": "get_current_weather",
+      "description": "Use this tool to get the current weather...",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "location": { "type": "string", "description": "City name or coordinates." },
+          "units":    { "type": "string", "description": "Temperature units: celsius or fahrenheit." }
+        },
+        "required": ["location", "units"]
+      }
+    }
+  ]
+}
+```
+
+The catalog is cached per `McpToolProvider` implementation class. Clear
+`McpToolProvider.TOOL_CATALOG_CACHE` to force a rebuild (e.g. after hot-reload in development).
+
+---
+
+## Transport details (MCP 2024-11-05)
+
+The server implements the **Streamable HTTP** transport from the MCP spec version `2024-11-05`:
+
+- All client messages are `POST /mcp` with `Content-Type: application/json`
+- The server responds synchronously (no SSE subsidiary channel)
+- `GET /mcp → 405` signals to clients to use request/response-only mode
+- Each `initialize` response includes a `Mcp-Session-Id` header; pass it back on subsequent requests to enable session-scoped memory in `dispatchToolCall`'s `memoryKey` parameter
+
+---
+
+## Building from source
+
+```bash
+./gradlew build                  # compile + test + coverage check (≥95%)
+./gradlew publishToMavenLocal    # install to ~/.m2/repository
+./gradlew jacocoTestReport       # HTML coverage report → build/reports/jacoco/
+```

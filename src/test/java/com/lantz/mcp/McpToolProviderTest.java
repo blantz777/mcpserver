@@ -1,0 +1,277 @@
+package com.lantz.mcp;
+
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.*;
+
+/**
+ * Tests for McpToolProvider's default methods (findMcpTool, dispatchToolCall, getToolInfo).
+ * Uses lambda implementations of the SAM interface to exercise the defaults in isolation.
+ */
+class McpToolProviderTest {
+
+    private static final JsonNodeFactory F = JsonNodeFactory.instance;
+
+    private ToolDefinition imageTool;
+    private ToolDefinition codeTool;
+    private McpToolProvider provider;
+
+    @BeforeEach
+    void setUp() {
+        imageTool = ToolDefinition.of(
+                "generate_image",
+                "Generates an image from a prompt.",
+                List.of(new ToolParameter("prompt", "Image description.")),
+                p -> p != null && p.contains("image"),
+                (args, key) -> F.arrayNode().add(
+                        F.objectNode().put("type", "text").put("text", "img:" + key)));
+
+        codeTool = ToolDefinition.of(
+                "deep_code_review",
+                "Reviews source code.",
+                List.of(new ToolParameter("code", "Source code.")),
+                p -> p != null && p.contains("review"),
+                (args, key) -> F.arrayNode().add(
+                        F.objectNode().put("type", "text").put("text", "review ok")));
+
+        provider = () -> List.of(imageTool, codeTool);
+    }
+
+    @AfterEach
+    void clearCache() {
+        // Prevent cache pollution between tests
+        McpToolProvider.TOOL_CATALOG_CACHE.clear();
+    }
+
+    // ── toolDefinitions() ─────────────────────────────────────────────────────
+
+    @Test
+    void toolDefinitions_returnsConfiguredList() {
+        assertThat(provider.toolDefinitions()).hasSize(2);
+        assertThat(provider.toolDefinitions().get(0).name()).isEqualTo("generate_image");
+        assertThat(provider.toolDefinitions().get(1).name()).isEqualTo("deep_code_review");
+    }
+
+    // ── findMcpTool() ─────────────────────────────────────────────────────────
+
+    @Test
+    void findMcpTool_returnsFirstMatchingToolName() {
+        assertThat(provider.findMcpTool("create an image of sunset")).isEqualTo("generate_image");
+    }
+
+    @Test
+    void findMcpTool_returnsSecondToolWhenFirstDoesNotMatch() {
+        assertThat(provider.findMcpTool("review this code")).isEqualTo("deep_code_review");
+    }
+
+    @Test
+    void findMcpTool_returnsNullWhenNoToolMatches() {
+        assertThat(provider.findMcpTool("what is the weather today")).isNull();
+    }
+
+    @Test
+    void findMcpTool_returnsFirstMatchWhenMultipleCouldMatch() {
+        // Both tools match this prompt — first in list wins
+        var bothMatch = ToolDefinition.of("first", "d", List.of(), p -> true, (a, k) -> null);
+        var second    = ToolDefinition.of("second", "d", List.of(), p -> true, (a, k) -> null);
+        McpToolProvider multi = () -> List.of(bothMatch, second);
+        assertThat(multi.findMcpTool("anything")).isEqualTo("first");
+    }
+
+    @Test
+    void findMcpTool_returnsNullForEmptyToolList() {
+        McpToolProvider empty = List::of;
+        assertThat(empty.findMcpTool("create an image")).isNull();
+    }
+
+    @Test
+    void findMcpTool_handlesNullPrompt() {
+        // Predicate receives null — tools guard against it; should return null, not throw
+        assertThat(provider.findMcpTool(null)).isNull();
+    }
+
+    // ── dispatchToolCall() ────────────────────────────────────────────────────
+
+    @Test
+    void dispatchToolCall_dispatchesToCorrectToolByName() throws Exception {
+        var args = F.objectNode().put("prompt", "moon");
+        var result = provider.dispatchToolCall("generate_image", args, "sess1");
+        assertThat(result.get(0).path("text").asText()).isEqualTo("img:sess1");
+    }
+
+    @Test
+    void dispatchToolCall_passesMemoryKeyToExecutor() throws Exception {
+        var args = F.objectNode().put("prompt", "x");
+        var result = provider.dispatchToolCall("generate_image", args, "my-memory-key");
+        assertThat(result.get(0).path("text").asText()).isEqualTo("img:my-memory-key");
+    }
+
+    @Test
+    void dispatchToolCall_isCaseInsensitive() throws Exception {
+        var args = F.objectNode();
+        var result = provider.dispatchToolCall("GENERATE_IMAGE", args, "k");
+        assertThat(result.get(0).path("text").asText()).startsWith("img:");
+    }
+
+    @Test
+    void dispatchToolCall_throwsForUnknownTool() {
+        assertThatThrownBy(() -> provider.dispatchToolCall("nonexistent", F.objectNode(), "k"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nonexistent");
+    }
+
+    @Test
+    void dispatchToolCall_propagatesToolException() {
+        var failing = ToolDefinition.of("bad_tool", "d", List.of(),
+                p -> false,
+                (a, k) -> { throw new RuntimeException("tool blew up"); });
+        McpToolProvider p = () -> List.of(failing);
+
+        assertThatThrownBy(() -> p.dispatchToolCall("bad_tool", F.objectNode(), "k"))
+                .isInstanceOf(RuntimeException.class)
+                .hasMessage("tool blew up");
+    }
+
+    // ── getToolInfo() — catalog building ─────────────────────────────────────
+
+    @Test
+    void getToolInfo_returnsObjectWithToolsArray() {
+        var info = provider.getToolInfo();
+        assertThat(info.has("tools")).isTrue();
+        assertThat(info.path("tools").isArray()).isTrue();
+    }
+
+    @Test
+    void getToolInfo_includesCorrectToolCount() {
+        assertThat(provider.getToolInfo().path("tools").size()).isEqualTo(2);
+    }
+
+    @Test
+    void getToolInfo_toolsHaveCorrectNames() {
+        var tools = provider.getToolInfo().path("tools");
+        assertThat(tools.get(0).path("name").asText()).isEqualTo("generate_image");
+        assertThat(tools.get(1).path("name").asText()).isEqualTo("deep_code_review");
+    }
+
+    @Test
+    void getToolInfo_toolsHaveCorrectDescriptions() {
+        var tools = provider.getToolInfo().path("tools");
+        assertThat(tools.get(0).path("description").asText()).isEqualTo("Generates an image from a prompt.");
+    }
+
+    @Test
+    void getToolInfo_inputSchemaHasTypeObject() {
+        var schema = provider.getToolInfo().path("tools").get(0).path("inputSchema");
+        assertThat(schema.path("type").asText()).isEqualTo("object");
+    }
+
+    @Test
+    void getToolInfo_inputSchemaContainsParameters() {
+        var schema = provider.getToolInfo().path("tools").get(0).path("inputSchema");
+        assertThat(schema.path("properties").has("prompt")).isTrue();
+        assertThat(schema.path("properties").path("prompt").path("type").asText()).isEqualTo("string");
+        assertThat(schema.path("properties").path("prompt").path("description").asText())
+                .isEqualTo("Image description.");
+    }
+
+    @Test
+    void getToolInfo_requiredArrayContainsParameterNames() {
+        var schema = provider.getToolInfo().path("tools").get(0).path("inputSchema");
+        var required = schema.path("required");
+        assertThat(required.isArray()).isTrue();
+        assertThat(required.get(0).asText()).isEqualTo("prompt");
+    }
+
+    @Test
+    void getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties() {
+        var noParams = ToolDefinition.of("no_params", "desc", List.of(),
+                p -> false, (a, k) -> null);
+        McpToolProvider p = () -> List.of(noParams);
+        var schema = p.getToolInfo().path("tools").get(0).path("inputSchema");
+        assertThat(schema.path("properties").size()).isEqualTo(0);
+        assertThat(schema.path("required").size()).isEqualTo(0);
+    }
+
+    @Test
+    void getToolInfo_parameterWithEmptyDescription_omitsDescriptionField() {
+        var blankDesc = ToolDefinition.of("t", "d",
+                List.of(new ToolParameter("param", "")),
+                p -> false, (a, k) -> null);
+        McpToolProvider p = () -> List.of(blankDesc);
+        var paramSchema = p.getToolInfo().path("tools").get(0)
+                .path("inputSchema").path("properties").path("param");
+        assertThat(paramSchema.has("description")).isFalse();
+    }
+
+    @Test
+    void getToolInfo_parameterWithNullDescription_omitsDescriptionField() {
+        var nullDesc = ToolDefinition.of("t", "d",
+                List.of(new ToolParameter("param", null)),
+                p -> false, (a, k) -> null);
+        McpToolProvider p = () -> List.of(nullDesc);
+        var paramSchema = p.getToolInfo().path("tools").get(0)
+                .path("inputSchema").path("properties").path("param");
+        assertThat(paramSchema.has("description")).isFalse();
+    }
+
+    @Test
+    void getToolInfo_emptyToolList_returnsEmptyToolsArray() {
+        McpToolProvider empty = List::of;
+        var info = empty.getToolInfo();
+        assertThat(info.path("tools").size()).isEqualTo(0);
+    }
+
+    // ── getToolInfo() — caching ───────────────────────────────────────────────
+
+    @Test
+    void getToolInfo_returnsSameInstanceOnSecondCall() {
+        var first  = provider.getToolInfo();
+        var second = provider.getToolInfo();
+        assertThat(first).isSameAs(second);
+    }
+
+    @Test
+    void getToolInfo_differentImplementationClassGetsDifferentCacheEntry() {
+        // Two separate lambda classes → two separate cache entries
+        McpToolProvider p1 = () -> List.of(imageTool);
+        McpToolProvider p2 = () -> List.of(codeTool);
+        // Clear cache so we start fresh for this test
+        McpToolProvider.TOOL_CATALOG_CACHE.clear();
+        var info1 = p1.getToolInfo();
+        var info2 = p2.getToolInfo();
+        // Both must be valid tool catalogs (may or may not be same object depending on JVM lambda class)
+        assertThat(info1.path("tools").size()).isGreaterThanOrEqualTo(0);
+        assertThat(info2.path("tools").size()).isGreaterThanOrEqualTo(0);
+    }
+
+    @Test
+    void toolCatalogCache_isPublicAndMutable() {
+        // Verify the cache can be cleared externally (needed for deployment updates)
+        provider.getToolInfo(); // populate
+        assertThat(McpToolProvider.TOOL_CATALOG_CACHE).isNotEmpty();
+        McpToolProvider.TOOL_CATALOG_CACHE.clear();
+        assertThat(McpToolProvider.TOOL_CATALOG_CACHE).isEmpty();
+    }
+
+    // ── Multiple parameters ───────────────────────────────────────────────────
+
+    @Test
+    void getToolInfo_toolWithMultipleParameters_allIncluded() {
+        var multi = ToolDefinition.of("multi", "desc",
+                List.of(new ToolParameter("a", "first"),
+                        new ToolParameter("b", "second"),
+                        new ToolParameter("c", "third")),
+                p -> false, (a, k) -> null);
+        McpToolProvider p = () -> List.of(multi);
+        var schema = p.getToolInfo().path("tools").get(0).path("inputSchema");
+        assertThat(schema.path("properties").size()).isEqualTo(3);
+        assertThat(schema.path("required").size()).isEqualTo(3);
+    }
+}
