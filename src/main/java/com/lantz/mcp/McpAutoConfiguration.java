@@ -31,6 +31,9 @@ import org.springframework.context.annotation.Configuration;
 @AutoConfiguration
 public class McpAutoConfiguration {
 
+    /** Creates the auto-configuration entry point; transport beans are in the nested classes. */
+    public McpAutoConfiguration() {}
+
     /**
      * Registers {@link McpController} when Spring MVC is available.
      * Active in standard Spring Boot web applications.

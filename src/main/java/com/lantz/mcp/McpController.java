@@ -48,12 +48,28 @@ public class McpController {
     private final McpToolProvider tools;
     private final ObjectMapper mapper = new ObjectMapper();
 
+    /**
+     * Creates a controller backed by the given tool provider.
+     *
+     * @param tools the {@link McpToolProvider} whose tools are exposed at {@code POST /mcp}
+     */
     public McpController(McpToolProvider tools) {
         this.tools = tools;
     }
 
     // ── Streamable HTTP entry points ──────────────────────────────────────────
 
+    /**
+     * Main JSON-RPC 2.0 entry point for all MCP messages.
+     *
+     * <p>Notifications (requests without an {@code id} field) return 202 No Content.
+     * All other requests are dispatched by method name and return a JSON-RPC result
+     * or error envelope.</p>
+     *
+     * @param body      the JSON-RPC request body
+     * @param sessionId optional {@code Mcp-Session-Id} from a prior {@code initialize} call
+     * @return a JSON-RPC 2.0 response envelope, or 202 No Content for notifications
+     */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE,
                  produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ObjectNode> handleJsonRpc(
@@ -79,7 +95,14 @@ public class McpController {
         };
     }
 
-    /** GET /mcp — 405 signals "no SSE channel"; client uses request/response only. */
+    /**
+     * Returns HTTP 405 Method Not Allowed for {@code GET /mcp}.
+     *
+     * <p>A 405 response signals to MCP clients that this server does not support
+     * a persistent SSE subsidiary channel; clients should use request/response mode only.</p>
+     *
+     * @return a 405 response with no body
+     */
     @GetMapping
     public ResponseEntity<Void> noSseChannel() {
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).build();

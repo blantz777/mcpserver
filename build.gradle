@@ -9,10 +9,9 @@ version = '1.2.0'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(25)
+        languageVersion = JavaLanguageVersion.of(21)
     }
     // Target Java 21 bytecode so the library is usable by any Java 21+ project.
-    // None of the library code uses Java 25-specific APIs.
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }

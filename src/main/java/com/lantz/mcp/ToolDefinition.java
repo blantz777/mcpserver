@@ -37,6 +37,19 @@ public final class ToolDefinition {
     private final Predicate<String>   matcher;
     private final ToolExecutor        executor;
 
+    /**
+     * Creates a fully configured tool definition.
+     *
+     * @param name        the MCP tool identifier, e.g. {@code "generate_image"}; must not be null
+     * @param description human-readable description of when and why the LLM should call this tool;
+     *                    appears in {@code tools/list} and governs tool selection; must not be null
+     * @param parameters  ordered list of {@link ToolParameter} instances that define the
+     *                    {@code inputSchema}; pass an empty list if the tool takes no arguments
+     * @param matcher     predicate that returns {@code true} when a natural-language prompt
+     *                    warrants calling this tool (used by {@link McpToolProvider#findMcpTool})
+     * @param executor    lambda or method reference that performs the actual tool work and
+     *                    returns an MCP content-block array; must not be null
+     */
     public ToolDefinition(String name,
                           String description,
                           List<ToolParameter> parameters,
@@ -51,28 +64,46 @@ public final class ToolDefinition {
 
     // ── Accessors ─────────────────────────────────────────────────────────────
 
-    /** MCP tool name — returned by tools/list, expected in tools/call. */
+    /**
+     * Returns the MCP tool name — returned by {@code tools/list}, expected in {@code tools/call}.
+     *
+     * @return the tool name; never {@code null}
+     */
     public String name() { return name; }
 
-    /** LLM-readable description of when and why to call this tool. */
+    /**
+     * Returns the LLM-readable description of when and why to call this tool.
+     *
+     * @return the tool description; never {@code null}
+     */
     public String description() { return description; }
 
-    /** Ordered list of input parameters; used to build inputSchema. */
+    /**
+     * Returns the ordered list of input parameters used to build the MCP {@code inputSchema}.
+     *
+     * @return an unmodifiable list; may be empty if the tool takes no arguments
+     */
     public List<ToolParameter> parameters() { return parameters; }
 
     // ── Runtime ───────────────────────────────────────────────────────────────
 
     /**
-     * Returns true if the prompt warrants invoking this tool.
-     * Keep predicates conservative — false positives call the tool on unrelated prompts.
+     * Returns {@code true} if the prompt warrants invoking this tool.
+     *
+     * <p>Keep predicates conservative — false positives call the tool on unrelated prompts.</p>
+     *
+     * @param prompt the natural-language prompt to test
+     * @return {@code true} if the tool's predicate matches the prompt
      */
     public boolean hasTool(String prompt) { return matcher.test(prompt); }
 
     /**
-     * Executes the tool and returns MCP content blocks.
+     * Executes the tool with the supplied arguments and returns MCP content blocks.
      *
-     * @param arguments  JSON object of tool arguments from the MCP tools/call request
+     * @param arguments  JSON object of tool arguments from the MCP {@code tools/call} request
      * @param memoryKey  session key for sub-agent chat-memory continuity
+     * @return           MCP content-block array (e.g. {@code [{"type":"text","text":"..."}]})
+     * @throws Exception if the executor fails; the transport converts this to {@code isError: true}
      */
     public ArrayNode executeTool(JsonNode arguments, String memoryKey) throws Exception {
         return executor.execute(arguments, memoryKey);
@@ -82,7 +113,14 @@ public final class ToolDefinition {
 
     /**
      * Convenience factory equivalent to calling the constructor — reads more
-     * naturally in a List.of() initialiser.
+     * naturally in a {@code List.of()} initialiser.
+     *
+     * @param name        the MCP tool identifier; must not be null
+     * @param description description shown to the LLM in {@code tools/list}; must not be null
+     * @param parameters  list of {@link ToolParameter} instances for the {@code inputSchema}
+     * @param matcher     predicate deciding whether a prompt should invoke this tool
+     * @param executor    implementation that performs the tool's work
+     * @return            a new {@code ToolDefinition} with the given components
      */
     public static ToolDefinition of(String name,
                                      String description,

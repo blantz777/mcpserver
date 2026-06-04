@@ -38,6 +38,8 @@ public interface McpToolProvider {
     /**
      * The ordered list of tools this provider exposes.
      * {@link #findMcpTool} matches in list order — put more specific tools first.
+     *
+     * @return an ordered list of {@link ToolDefinition} instances; must not be null
      */
     List<ToolDefinition> toolDefinitions();
 
@@ -46,12 +48,16 @@ public interface McpToolProvider {
     /**
      * Name reported in the MCP {@code initialize} response {@code serverInfo.name}.
      * Override to advertise a meaningful application name to MCP clients.
+     *
+     * @return the server name string; defaults to {@code "mcp-server"}
      */
     default String mcpServerName() { return "mcp-server"; }
 
     /**
      * Version reported in the MCP {@code initialize} response {@code serverInfo.version}.
      * Override to reflect the application's own version string.
+     *
+     * @return the server version string; defaults to {@code "1.0.0"}
      */
     default String mcpServerVersion() { return "1.0.0"; }
 
@@ -84,6 +90,9 @@ public interface McpToolProvider {
     /**
      * Returns the name of the first tool whose {@link ToolDefinition#hasTool}
      * matches the prompt, or {@code null} if no tool matches.
+     *
+     * @param prompt the (already-stripped) user prompt to test against each tool's predicate
+     * @return the matching tool's {@link ToolDefinition#name()}, or {@code null}
      */
     default String findMcpTool(String prompt) {
         return toolDefinitions().stream()
@@ -98,6 +107,13 @@ public interface McpToolProvider {
     /**
      * Finds the tool whose name matches {@code toolName} (case-insensitive) and
      * calls its {@link ToolDefinition#executeTool}.
+     *
+     * @param toolName  the MCP tool name from the {@code tools/call} request
+     * @param arguments JSON object of tool arguments from the {@code tools/call} request
+     * @param memoryKey session key passed through to the tool for sub-agent continuity
+     * @return          MCP content-block array returned by the matching tool
+     * @throws IllegalArgumentException if no tool with the given name is registered
+     * @throws Exception                if the tool's executor throws
      */
     default ArrayNode dispatchToolCall(String toolName, JsonNode arguments, String memoryKey)
             throws Exception {
@@ -116,6 +132,8 @@ public interface McpToolProvider {
     /**
      * Builds the MCP {@code tools/list} result object from the {@link ToolDefinition}
      * list. Cached after the first call — invalidate by clearing {@link #TOOL_CATALOG_CACHE}.
+     *
+     * @return an {@link ObjectNode} of the form {@code {"tools":[{"name":...,"description":...,"inputSchema":{...}}]}}
      */
     default ObjectNode getToolInfo() {
         return TOOL_CATALOG_CACHE.computeIfAbsent(this.getClass(),

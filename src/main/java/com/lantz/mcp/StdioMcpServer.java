@@ -47,6 +47,11 @@ public class StdioMcpServer implements CommandLineRunner {
     private final McpToolProvider tools;
     private final ObjectMapper    mapper = new ObjectMapper();
 
+    /**
+     * Creates a stdio server backed by the given tool provider.
+     *
+     * @param tools the {@link McpToolProvider} whose tools are exposed over stdin/stdout
+     */
     public StdioMcpServer(McpToolProvider tools) {
         this.tools = tools;
     }

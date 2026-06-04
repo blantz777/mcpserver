@@ -25,9 +25,14 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 public interface ToolExecutor {
 
     /**
+     * Executes the tool with the supplied arguments and returns MCP content blocks.
+     *
      * @param arguments  JSON object of tool arguments from the MCP {@code tools/call} request
      * @param memoryKey  session key for sub-agent chat-memory continuity
-     * @return           MCP content-block array
+     * @return           MCP content-block array containing one or more content objects
+     *                   (e.g. {@code [{"type":"text","text":"..."}]})
+     * @throws Exception if the tool fails; the transport layer will convert this to
+     *                   a tool-result response with {@code isError: true}
      */
     ArrayNode execute(JsonNode arguments, String memoryKey) throws Exception;
 }
