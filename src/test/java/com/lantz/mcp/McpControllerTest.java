@@ -21,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -361,6 +362,76 @@ class McpControllerTest {
         mockMvc.perform(post("/mcp")
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(jsonPath("$.id").value("req-abc"));
+    }
+
+    // ── prompts/list ──────────────────────────────────────────────────────────
+
+    @Test
+    void promptsList_delegatesToProvider() throws Exception {
+        ObjectNode promptInfo = F.objectNode();
+        promptInfo.putArray("prompts")
+                  .addObject().put("name", "generate_image").put("description", "Generates an image.");
+        when(toolProvider.getPromptInfo()).thenReturn(promptInfo);
+
+        String body = """
+                {"jsonrpc":"2.0","id":1,"method":"prompts/list"}
+                """;
+        mockMvc.perform(post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.prompts[0].name").value("generate_image"));
+        verify(toolProvider).getPromptInfo();
+    }
+
+    @Test
+    void promptsList_returnsJsonrpcEnvelope() throws Exception {
+        ObjectNode pi = F.objectNode(); pi.putArray("prompts").addObject().put("name", "t");
+        when(toolProvider.getPromptInfo()).thenReturn(pi);
+        String body = """
+                {"jsonrpc":"2.0","id":"x","method":"prompts/list"}
+                """;
+        mockMvc.perform(post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(jsonPath("$.jsonrpc").value("2.0"))
+                .andExpect(jsonPath("$.id").value("x"))
+                .andExpect(jsonPath("$.result").exists());
+    }
+
+    // ── prompts/get ───────────────────────────────────────────────────────────
+
+    @Test
+    void promptsGet_success_returnsMessages() throws Exception {
+        ObjectNode promptResult = F.objectNode().put("description", "Generates an image.");
+        promptResult.putArray("messages").addObject()
+                    .put("role", "user")
+                    .putObject("content").put("type", "text").put("text", "generate_image: a sunset");
+        when(toolProvider.getPrompt(eq("generate_image"), any())).thenReturn(promptResult);
+
+        String body = """
+                {"jsonrpc":"2.0","id":1,"method":"prompts/get",
+                 "params":{"name":"generate_image","arguments":{"prompt":"a sunset"}}}
+                """;
+        mockMvc.perform(post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.result.description").value("Generates an image."))
+                .andExpect(jsonPath("$.result.messages[0].role").value("user"));
+    }
+
+    @Test
+    void promptsGet_unknownPrompt_returnsError32602() throws Exception {
+        when(toolProvider.getPrompt(eq("no_such"), any()))
+                .thenThrow(new IllegalArgumentException("Unknown prompt: no_such"));
+
+        String body = """
+                {"jsonrpc":"2.0","id":2,"method":"prompts/get",
+                 "params":{"name":"no_such","arguments":{}}}
+                """;
+        mockMvc.perform(post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.error.code").value(-32602))
+                .andExpect(jsonPath("$.error.message").value(containsString("no_such")));
     }
 
     // ── Constructor / wiring ──────────────────────────────────────────────────

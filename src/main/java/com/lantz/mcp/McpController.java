@@ -87,11 +87,13 @@ public class McpController {
         }
 
         return switch (method) {
-            case "initialize" -> handleInitialize(idNode, body);
-            case "ping"       -> success(idNode, mapper.createObjectNode());
-            case "tools/list" -> handleToolsList(idNode);
-            case "tools/call" -> handleToolsCall(idNode, body, sessionId);
-            default           -> jsonRpcError(idNode, -32601, "Method not found: " + method);
+            case "initialize"   -> handleInitialize(idNode, body);
+            case "ping"         -> success(idNode, mapper.createObjectNode());
+            case "tools/list"   -> handleToolsList(idNode);
+            case "tools/call"   -> handleToolsCall(idNode, body, sessionId);
+            case "prompts/list" -> handlePromptsList(idNode);
+            case "prompts/get"  -> handlePromptsGet(idNode, body);
+            default             -> jsonRpcError(idNode, -32601, "Method not found: " + method);
         };
     }
 
@@ -123,6 +125,21 @@ public class McpController {
 
     private ResponseEntity<ObjectNode> handleToolsList(JsonNode id) {
         return success(id, tools.getToolInfo());
+    }
+
+    private ResponseEntity<ObjectNode> handlePromptsList(JsonNode id) {
+        return success(id, tools.getPromptInfo());
+    }
+
+    private ResponseEntity<ObjectNode> handlePromptsGet(JsonNode id, JsonNode body) {
+        JsonNode params = body.path("params");
+        String   name   = params.path("name").asText("");
+        JsonNode args   = params.path("arguments");
+        try {
+            return success(id, tools.getPrompt(name, args));
+        } catch (IllegalArgumentException e) {
+            return jsonRpcError(id, -32602, e.getMessage());
+        }
     }
 
     private ResponseEntity<ObjectNode> handleToolsCall(JsonNode id, JsonNode body, String sessionId) {

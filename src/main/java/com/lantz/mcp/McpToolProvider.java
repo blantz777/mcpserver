@@ -78,7 +78,9 @@ public interface McpToolProvider {
         JsonNodeFactory f = JsonNodeFactory.instance;
         ObjectNode result = f.objectNode();
         result.put("protocolVersion", PROTOCOL_VERSION);
-        result.putObject("capabilities").putObject("tools");
+        ObjectNode caps = result.putObject("capabilities");
+        caps.putObject("tools");
+        caps.putObject("prompts");   // enables /mcp__server__name slash commands in Claude Code
         result.putObject("serverInfo")
               .put("name",    mcpServerName())
               .put("version", mcpServerVersion());
@@ -138,6 +140,100 @@ public interface McpToolProvider {
     default ObjectNode getToolInfo() {
         return TOOL_CATALOG_CACHE.computeIfAbsent(this.getClass(),
                 cls -> buildCatalog(toolDefinitions()));
+    }
+
+    // ── Default: MCP prompts ──────────────────────────────────────────────────
+
+    /**
+     * Builds the MCP {@code prompts/list} result, auto-derived from
+     * {@link #toolDefinitions()}.  Each tool becomes one prompt with the same
+     * name, description, and arguments.
+     *
+     * <p>Claude Code registers each prompt as the slash command
+     * {@code /mcp__{serverKey}__{promptName}}, so users can invoke tools
+     * directly without waiting for the AI to detect them.</p>
+     *
+     * @return an {@link ObjectNode} of the form
+     *         {@code {"prompts":[{"name":...,"description":...,"arguments":[...]}]}}
+     */
+    default ObjectNode getPromptInfo() {
+        JsonNodeFactory f = JsonNodeFactory.instance;
+        ArrayNode prompts = f.arrayNode();
+        for (ToolDefinition def : toolDefinitions()) {
+            ObjectNode prompt = f.objectNode()
+                    .put("name",        def.name())
+                    .put("description", def.description());
+            ArrayNode args = prompt.putArray("arguments");
+            for (ToolParameter param : def.parameters()) {
+                ObjectNode arg = f.objectNode()
+                        .put("name",        param.name())
+                        .put("description", param.description())
+                        .put("required",    true);
+                args.add(arg);
+            }
+            prompts.add(prompt);
+        }
+        return f.objectNode().set("prompts", prompts);
+    }
+
+    /**
+     * Builds the MCP {@code prompts/get} result for the named prompt.
+     *
+     * <p>Returns a single user-role message whose text is produced by
+     * {@link #buildPromptMessage}.  When Claude Code injects this message into the
+     * conversation and sends it to {@code /v1/messages}, the router's keyword
+     * detection fires the corresponding tool.</p>
+     *
+     * @param name the prompt name (matches a tool name)
+     * @param args the argument values supplied by the user
+     * @return the prompt result object ready to embed in the JSON-RPC response
+     * @throws IllegalArgumentException if no prompt with the given name exists
+     */
+    default ObjectNode getPrompt(String name, JsonNode args) {
+        ToolDefinition tool = toolDefinitions().stream()
+                .filter(t -> t.name().equalsIgnoreCase(name))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Unknown prompt: " + name));
+
+        JsonNodeFactory f = JsonNodeFactory.instance;
+        ObjectNode result   = f.objectNode().put("description", tool.description());
+        ObjectNode message  = result.putArray("messages").addObject();
+        message.put("role", "user");
+        message.putObject("content")
+               .put("type", "text")
+               .put("text", buildPromptMessage(tool, args));
+        return result;
+    }
+
+    /**
+     * Produces the text injected into the conversation when a prompt slash command
+     * is invoked.  The default format {@code "Use {toolName}: {firstParamValue}"}
+     * works for any tool: the tool name itself always contains the keywords needed
+     * to trigger the router's detection predicates (e.g. {@code get_weather_forecast}
+     * contains "weather").
+     *
+     * <p>Override in your {@link McpToolProvider} implementation to produce more
+     * natural messages for specific tools:</p>
+     * <pre>
+     * {@code @Override}
+     * public String buildPromptMessage(ToolDefinition tool, JsonNode args) {
+     *     return switch (tool.name()) {
+     *         case "generate_image" ->
+     *             "Please generate an image: " + args.path("prompt").asText();
+     *         default -> McpToolProvider.super.buildPromptMessage(tool, args);
+     *     };
+     * }
+     * </pre>
+     *
+     * @param tool the tool definition for the invoked prompt
+     * @param args the argument values supplied by the user at the slash command
+     * @return a non-null message string to inject into the conversation
+     */
+    default String buildPromptMessage(ToolDefinition tool, JsonNode args) {
+        List<ToolParameter> params = tool.parameters();
+        if (params.isEmpty()) return "Use tool: " + tool.name();
+        String firstValue = args.path(params.get(0).name()).asText("").strip();
+        return "Use " + tool.name() + ": " + firstValue;
     }
 
     private static ObjectNode buildCatalog(List<ToolDefinition> defs) {

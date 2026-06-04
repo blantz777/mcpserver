@@ -274,4 +274,124 @@ class McpToolProviderTest {
         assertThat(schema.path("properties").size()).isEqualTo(3);
         assertThat(schema.path("required").size()).isEqualTo(3);
     }
+
+    // ── getPromptInfo() ───────────────────────────────────────────────────────
+
+    @Test
+    void getPromptInfo_returnsOnePromptPerTool() {
+        var info = provider.getPromptInfo();
+        assertThat(info.path("prompts").size()).isEqualTo(2);
+    }
+
+    @Test
+    void getPromptInfo_promptHasNameAndDescription() {
+        var p = provider.getPromptInfo().path("prompts").get(0);
+        assertThat(p.path("name").asText()).isEqualTo("generate_image");
+        assertThat(p.path("description").asText()).isEqualTo("Generates an image from a prompt.");
+    }
+
+    @Test
+    void getPromptInfo_promptArgumentMatchesToolParameter() {
+        var arg = provider.getPromptInfo().path("prompts").get(0)
+                          .path("arguments").get(0);
+        assertThat(arg.path("name").asText()).isEqualTo("prompt");
+        assertThat(arg.path("description").asText()).isEqualTo("Image description.");
+        assertThat(arg.path("required").asBoolean()).isTrue();
+    }
+
+    @Test
+    void getPromptInfo_emptyToolList_returnsEmptyArray() {
+        McpToolProvider empty = List::of;
+        assertThat(empty.getPromptInfo().path("prompts").size()).isEqualTo(0);
+    }
+
+    @Test
+    void getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray() {
+        var noParam = ToolDefinition.of("ping", "Ping.", List.of(),
+                p -> false, (a, k) -> F.arrayNode());
+        McpToolProvider p = () -> List.of(noParam);
+        assertThat(p.getPromptInfo().path("prompts").get(0)
+                    .path("arguments").size()).isEqualTo(0);
+    }
+
+    // ── getPrompt() ───────────────────────────────────────────────────────────
+
+    @Test
+    void getPrompt_returnsDescriptionAndUserMessage() {
+        var args = F.objectNode().put("prompt", "a sunset");
+        var result = provider.getPrompt("generate_image", args);
+        assertThat(result.path("description").asText()).isEqualTo("Generates an image from a prompt.");
+        var msg = result.path("messages").get(0);
+        assertThat(msg.path("role").asText()).isEqualTo("user");
+        assertThat(msg.path("content").path("type").asText()).isEqualTo("text");
+    }
+
+    @Test
+    void getPrompt_defaultMessageIncludesToolNameAndParamValue() {
+        var args = F.objectNode().put("prompt", "a sunset");
+        var text = provider.getPrompt("generate_image", args)
+                           .path("messages").get(0)
+                           .path("content").path("text").asText();
+        assertThat(text).contains("generate_image").contains("a sunset");
+    }
+
+    @Test
+    void getPrompt_caseInsensitiveNameLookup() {
+        var args = F.objectNode().put("prompt", "x");
+        assertThatNoException().isThrownBy(
+                () -> provider.getPrompt("GENERATE_IMAGE", args));
+    }
+
+    @Test
+    void getPrompt_unknownName_throwsIllegalArgumentException() {
+        assertThatThrownBy(() -> provider.getPrompt("no_such_tool", F.objectNode()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("no_such_tool");
+    }
+
+    @Test
+    void getPrompt_missingArg_usesEmptyString() {
+        // No "prompt" key supplied — should not throw
+        var text = provider.getPrompt("generate_image", F.objectNode())
+                           .path("messages").get(0)
+                           .path("content").path("text").asText();
+        assertThat(text).isNotNull();
+    }
+
+    // ── buildPromptMessage() ─────────────────────────────────────────────────
+
+    @Test
+    void buildPromptMessage_defaultFormat_containsToolNameAndValue() {
+        var args = F.objectNode().put("prompt", "moonrise");
+        var msg  = provider.buildPromptMessage(imageTool, args);
+        assertThat(msg).contains("generate_image").contains("moonrise");
+    }
+
+    @Test
+    void buildPromptMessage_noParameters_returnsToolNameOnly() {
+        var noParam = ToolDefinition.of("ping", "Ping.", List.of(),
+                p -> false, (a, k) -> F.arrayNode());
+        var msg = provider.buildPromptMessage(noParam, F.objectNode());
+        assertThat(msg).contains("ping");
+    }
+
+    @Test
+    void buildPromptMessage_canBeOverridden() {
+        McpToolProvider custom = new McpToolProvider() {
+            @Override public List<ToolDefinition> toolDefinitions() { return List.of(imageTool); }
+            @Override public String buildPromptMessage(ToolDefinition tool, com.fasterxml.jackson.databind.JsonNode args) {
+                return "Custom: " + args.path("prompt").asText();
+            }
+        };
+        var args = F.objectNode().put("prompt", "volcano");
+        assertThat(custom.buildPromptMessage(imageTool, args)).isEqualTo("Custom: volcano");
+    }
+
+    // ── buildInitializeResult — prompts capability ────────────────────────────
+
+    @Test
+    void buildInitializeResult_includesPromptsCapability() {
+        var result = provider.buildInitializeResult(F.objectNode());
+        assertThat(result.path("capabilities").has("prompts")).isTrue();
+    }
 }
