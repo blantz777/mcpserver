@@ -1,5 +1,6 @@
 .gradle/
 build/
+javadoc/
 *.class
 .DS_Store
 .idea/

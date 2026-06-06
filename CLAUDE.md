@@ -29,44 +29,71 @@ Artifact coordinates: **`com.lantz:mcpserver:1.2.0`**
 
 ```
 src/main/java/com/lantz/mcp/
-├── McpController.java      @RestController — JSON-RPC 2.0 protocol handler only
-│                           POST /mcp handles: initialize, ping, tools/list, tools/call
-│                           GET  /mcp returns 405 (no SSE channel)
-├── McpToolProvider.java    Single-abstract-method interface
-│                           toolDefinitions() is the only required implementation
-│                           findMcpTool / dispatchToolCall / getToolInfo are defaults
-└── ToolDefinition.java     Per-tool descriptor: name, description, parameters,
-                            hasTool predicate, executeTool executor
+├── config/
+│   ├── McpAutoConfiguration.java   Spring Boot auto-config; registers McpController (web) or
+│   │                               StdioMcpServer (non-web) based on classpath
+│   └── McpToolProvider.java        SAM interface — toolDefinitions() is the only required impl;
+│                                   findMcpTool / dispatchToolCall / getToolInfo / buildInitializeResult
+│                                   / getPromptInfo / getPrompt / buildPromptMessage are defaults
+├── controller/
+│   └── McpController.java          @RestController — thin HTTP entry point; delegates to McpService
+│                                   POST /mcp → McpService.handleJsonRpc()
+│                                   GET  /mcp → 405 (no SSE channel)
+├── pojo/
+│   ├── ToolDefinition.java         Per-tool descriptor: name, description, parameters,
+│   │                               hasTool predicate, executeTool executor
+│   └── ToolParameter.java          name + description record; maps to one inputSchema property
+└── service/
+    ├── McpService.java             JSON-RPC 2.0 dispatch logic; all MCP protocol handling
+    │                               initialize, ping, tools/list, tools/call, prompts/list, prompts/get
+    ├── StdioMcpServer.java         CommandLineRunner — reads JSON-RPC from stdin, writes to stdout
+    └── ToolExecutor.java           @FunctionalInterface — execute(JsonNode, String) throws Exception
 
-src/test/java/com/lantz/mcp/
-├── ToolDefinitionTest.java       21 tests — record, factory, hasTool, executeTool, Executor
-├── McpToolProviderTest.java      22 tests — routing, dispatch, catalog building, caching
-└── McpControllerTest.java        18 tests — MockMvc for all JSON-RPC methods and branches
+src/test/java/com/lantz/mcpserver/
+├── ToolDefinitionTest.java
+├── config/
+│   ├── McpAutoConfigurationTest.java   3 nested @SpringBootTest slices (HTTP / stdio / default)
+│   └── McpToolProviderTest.java
+├── controller/
+│   └── McpControllerTest.java          MockMvc unit tests; McpService mocked
+└── service/
+    ├── McpServiceTest.java             Direct handleJsonRpc() tests for all JSON-RPC methods
+    └── StdioMcpServerTest.java
 ```
 
 ## Architecture
 
-`McpController` depends only on `McpToolProvider`. Swap the provider to change the tool set.
+`McpController` and `StdioMcpServer` both depend only on `McpToolProvider`. Swap the provider to change the tool set; the transport wires itself automatically via `McpAutoConfiguration`.
 
 ```
-McpController (@RestController, @RequestMapping("/mcp"))
+McpAutoConfiguration
+  ├── @ConditionalOnProperty(mcp.server.http=true)              → registers McpController   (HTTP transport)
+  └── @ConditionalOnProperty(mcp.server.http=false/absent)     → registers StdioMcpServer  (stdio transport)
+
+McpController (@RestController, @RequestMapping("/mcp"))   [com.lantz.mcp.controller]
+      │  delegates all logic to
+McpService                                                 [com.lantz.mcp.service]
+StdioMcpServer (CommandLineRunner)                         [com.lantz.mcp.service]
       │
-      │  McpToolProvider (SAM interface)
+      │  McpToolProvider (SAM interface)                   [com.lantz.mcp.config]
       │      toolDefinitions()        ← IMPLEMENT THIS (required)
       │      mcpServerName()          ← override for custom server identity (optional)
       │      mcpServerVersion()       ← override for custom server version  (optional)
       │          │
-      │          ├── default findMcpTool(prompt)         → first hasTool() match
-      │          ├── default dispatchToolCall(...)        → executeTool() on matched tool
-      │          ├── default getToolInfo()               → MCP catalog JSON (cached)
-      │          └── default buildInitializeResult(body) → initialize response ObjectNode
+      │          ├── default findMcpTool(prompt)          → first hasTool() match
+      │          ├── default dispatchToolCall(...)         → executeTool() on matched tool
+      │          ├── default getToolInfo()                → MCP catalog JSON (cached)
+      │          ├── default buildInitializeResult(body)  → initialize response ObjectNode
+      │          ├── default getPromptInfo()              → prompts/list response ObjectNode
+      │          ├── default getPrompt(name, args)        → prompts/get response ObjectNode
+      │          └── default buildPromptMessage(tool, args) → slash-command message text
       │
-      └── ToolDefinition (per-tool)
+      └── ToolDefinition (per-tool)                       [com.lantz.mcp.pojo]
               name()          → MCP tool identifier
               description()   → LLM-readable description (appears in tools/list)
-              parameters()    → List<ToolParameter> → inputSchema
+              parameters()    → List<ToolParameter> → inputSchema [com.lantz.mcp.pojo]
               hasTool(prompt) → Predicate<String>
-              executeTool(args, memoryKey) → Executor → ArrayNode (MCP content blocks)
+              executeTool(args, memoryKey) → ToolExecutor → ArrayNode  [com.lantz.mcp.service]
 ```
 
 ## Implementing McpToolProvider
@@ -103,11 +130,9 @@ public class MyTools implements McpToolProvider {
 }
 ```
 
-`findMcpTool`, `dispatchToolCall`, `getToolInfo`, and `buildInitializeResult` do not need
-to be overridden — the default implementations cover all standard behaviour.
-
-`findMcpTool`, `dispatchToolCall`, and `getToolInfo` do not need to be overridden;
-the default implementations cover all standard behaviour.
+All default methods — `findMcpTool`, `dispatchToolCall`, `getToolInfo`, `buildInitializeResult`,
+`getPromptInfo`, `getPrompt`, and `buildPromptMessage` — do not need to be overridden; the
+default implementations cover all standard behaviour.
 
 ## Content block formats
 
@@ -130,7 +155,7 @@ return f.arrayNode()
 
 | JSON-RPC method | Handled by |
 |---|---|
-| `initialize` | `McpController.handleInitialize` — assigns `Mcp-Session-Id` header |
+| `initialize` | `McpService.handleInitialize` — assigns `Mcp-Session-Id` header |
 | `notifications/*` (no `id`) | 202 No Content — no-op |
 | `ping` | Empty result object |
 | `tools/list` | `McpToolProvider.getToolInfo()` |
@@ -161,15 +186,27 @@ McpToolProvider.TOOL_CATALOG_CACHE.clear();
 Coverage target: **95% instruction coverage** (currently 100% instruction / 100% branch).
 
 Tests use:
+- **`config/McpAutoConfigurationTest`** — three `@SpringBootTest` slices: HTTP mode (`mcp.server.http=true`), stdio mode (`mcp.server.http=false`), and stdio as default (property absent)
+- **`config/McpToolProviderTest`** — tests for the interface's default methods using lambda implementations
+- **`controller/McpControllerTest`** — MockMvc standalone unit tests; `McpService` is mocked
+- **`service/McpServiceTest`** — direct `handleJsonRpc()` calls covering all JSON-RPC protocol paths
+- **`service/StdioMcpServerTest`** — stdin/stdout simulation for the stdio transport runner
 - **`ToolDefinitionTest`** — unit tests for the `ToolDefinition` type and its factory
-- **`McpToolProviderTest`** — tests for the interface's default methods using lambda implementations
-- **`McpControllerTest`** — MockMvc standalone tests for every JSON-RPC path through `McpController`
 
 ## Using in ai-router (or any Spring Boot app)
 
 Add `mavenLocal()` to your repositories and:
 ```groovy
 implementation 'com.lantz:mcpserver:1.2.0'
+```
+
+Set the transport in `application.properties`:
+```properties
+# HTTP transport
+mcp.server.http=true
+
+# Stdio transport (default — omit or set to false)
+# mcp.server.http=false
 ```
 
 If your app's base package doesn't include `com.lantz.mcp`, explicitly scan it:
@@ -179,4 +216,8 @@ If your app's base package doesn't include `com.lantz.mcp`, explicitly scan it:
 public class Application { … }
 ```
 
-Provide a `McpToolProvider` bean — Spring will wire it into `McpController` automatically.
+`com.lantz.mcp` covers all subpackages (`config`, `controller`, `pojo`, `service`) so a single
+scan entry is sufficient.
+
+Provide a `McpToolProvider` bean — `McpAutoConfiguration` wires it into the correct transport
+automatically.

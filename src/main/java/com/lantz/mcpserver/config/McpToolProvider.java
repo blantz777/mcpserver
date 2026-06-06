@@ -1,9 +1,11 @@
-package com.lantz.mcp;
+package com.lantz.mcpserver.config;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.lantz.mcpserver.pojo.ToolDefinition;
+import com.lantz.mcpserver.pojo.ToolParameter;
 
 import java.util.List;
 import java.util.Map;
@@ -12,19 +14,23 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Abstraction over an MCP tool set.
  *
- * Single abstract method: {@link #toolDefinitions()} — the ordered list of
+ * <p>Single abstract method: {@link #toolDefinitions()} — the ordered list of
  * {@link ToolDefinition} instances that describe and implement each tool.
- * Everything else is derived from that list via default methods:
+ * Everything else is derived from that list via default methods:</p>
+ * <ul>
+ *   <li>{@link #findMcpTool} — first tool whose {@code hasTool()} matches the prompt</li>
+ *   <li>{@link #dispatchToolCall} — finds the tool by name, calls {@code executeTool()}</li>
+ *   <li>{@link #getToolInfo} — builds the MCP {@code tools/list} catalog; cached per class</li>
+ *   <li>{@link #buildInitializeResult} — constructs the MCP {@code initialize} response;
+ *       used by both {@code McpController} and {@code StdioMcpServer}</li>
+ *   <li>{@link #getPromptInfo} — builds the MCP {@code prompts/list} response</li>
+ *   <li>{@link #getPrompt} — builds the MCP {@code prompts/get} response</li>
+ *   <li>{@link #buildPromptMessage} — produces the slash-command message text</li>
+ * </ul>
  *
- *   {@link #findMcpTool}           — first tool whose hasTool() matches the prompt
- *   {@link #dispatchToolCall}      — finds the tool by name, calls executeTool()
- *   {@link #getToolInfo}           — builds the MCP tools/list catalog; cached per class
- *   {@link #buildInitializeResult} — constructs the MCP initialize response object;
- *                                    used by both McpController and StdioMcpServer
- *
- * Implementations may also override {@link #mcpServerName} and
+ * <p>Implementations may also override {@link #mcpServerName} and
  * {@link #mcpServerVersion} to advertise a custom server identity in the
- * {@code initialize} handshake.
+ * {@code initialize} handshake.</p>
  */
 public interface McpToolProvider {
 

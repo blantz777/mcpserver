@@ -5,7 +5,7 @@ plugins {
 }
 
 group = 'com.lantz'
-version = '1.3.0'
+version = '1.4.0'
 
 java {
     toolchain {
@@ -14,9 +14,12 @@ java {
     // Target Java 21 bytecode so the library is usable by any Java 21+ project.
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+    withJavadocJar()
 }
 
 repositories {
+    mavenLocal()
     mavenCentral()
 }
 
@@ -45,6 +48,10 @@ dependencies {
 
     // Jackson is part of the public API (ArrayNode/ObjectNode in McpToolProvider).
     api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
+
+    // ToolDefinition, ToolParameter, ToolExecutor — shared pojos defined in mcpclient.
+    // Declared as 'api' so consumers of mcpserver get these types transitively.
+    api 'com.lantz:mcpclient:1.0.0'
 
     // ── Test ──────────────────────────────────────────────────────────────────
     testImplementation "org.springframework.boot:spring-boot-starter-web:${springBootVersion}"
@@ -78,12 +85,21 @@ jacocoTestCoverageVerification {
 
 check.dependsOn jacocoTestCoverageVerification
 
-// ── Publishing ────────────────────────────────────────────────────────────────
-java {
-    withSourcesJar()
-    withJavadocJar()
+// ── Javadoc expansion ─────────────────────────────────────────────────────────
+// After the javadoc JAR is built, expand it into javadoc/ at the project root so
+// the rendered HTML is browsable without extracting the JAR manually.
+tasks.register('expandJavadoc', Copy) {
+    dependsOn tasks.named('javadocJar')
+    doFirst { delete layout.projectDirectory.dir('javadoc') }
+    from zipTree(tasks.named('javadocJar').get().archiveFile)
+    into layout.projectDirectory.dir('javadoc')
 }
 
+tasks.named('javadocJar') { finalizedBy expandJavadoc }
+
+clean.doLast { delete layout.projectDirectory.dir('javadoc') }
+
+// ── Publishing ────────────────────────────────────────────────────────────────
 publishing {
     publications {
         maven(MavenPublication) {

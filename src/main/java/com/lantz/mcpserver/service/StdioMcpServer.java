@@ -1,9 +1,11 @@
-package com.lantz.mcp;
+package com.lantz.mcpserver.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.lantz.mcpserver.config.McpAutoConfiguration;
+import com.lantz.mcpserver.config.McpToolProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -16,29 +18,17 @@ import java.util.UUID;
 /**
  * MCP stdio transport.
  *
- * Implements the MCP Streamable HTTP stdio variant: Claude Code (or any MCP
- * client) launches this JAR as a subprocess and communicates via stdin/stdout
- * using newline-delimited JSON-RPC 2.0.  No HTTP port is required.
+ * <p>Implements the MCP stdio variant: an MCP client (e.g. Claude Code) launches
+ * this JAR as a subprocess and communicates via stdin/stdout using newline-delimited
+ * JSON-RPC 2.0. No HTTP port is required.</p>
  *
- * Registered automatically by {@link McpAutoConfiguration} when Spring MVC
- * (DispatcherServlet) is NOT on the classpath — i.e. in a {@code spring.main.
- * web-application-type=none} Spring Boot application.  As a {@link CommandLineRunner}
- * it starts the read loop immediately after the Spring context is ready, and
- * blocks until the client closes stdin (EOF).
+ * <p>Registered automatically by {@link McpAutoConfiguration} when Spring MVC
+ * ({@code DispatcherServlet}) is absent from the classpath — i.e. in a
+ * {@code spring.main.web-application-type=none} Spring Boot application. As a
+ * {@link CommandLineRunner} it starts the read loop immediately after the Spring
+ * context is ready and blocks until the client closes stdin (EOF).</p>
  *
- * All tool logic is delegated to the injected {@link McpToolProvider}.
- *
- * Claude Code settings.json:
- * <pre>
- * {
- *   "mcpServers": {
- *     "my-server": {
- *       "command": "java",
- *       "args": ["-jar", "/path/to/my-server.jar"]
- *     }
- *   }
- * }
- * </pre>
+ * <p>All tool logic is delegated to the injected {@link McpToolProvider}.</p>
  */
 public class StdioMcpServer implements CommandLineRunner {
 
@@ -79,7 +69,13 @@ public class StdioMcpServer implements CommandLineRunner {
 
     // ── JSON-RPC dispatch ─────────────────────────────────────────────────────
 
-    String handle(String rawMessage) {
+    /**
+     * Parses and dispatches a single JSON-RPC message.
+     *
+     * @param rawMessage the raw JSON-RPC 2.0 message text
+     * @return the JSON-encoded response string, or {@code null} for notifications (no {@code id})
+     */
+    public String handle(String rawMessage) {
         try {
             JsonNode body   = mapper.readTree(rawMessage);
             String   method = body.path("method").asText("");

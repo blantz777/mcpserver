@@ -1,6 +1,10 @@
-package com.lantz.mcp;
+package com.lantz.mcpserver.service;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.lantz.mcpserver.config.McpToolProvider;
+import com.lantz.mcpserver.pojo.ToolDefinition;
+import com.lantz.mcpserver.pojo.ToolParameter;
+import com.lantz.mcpserver.service.StdioMcpServer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -222,6 +226,45 @@ class StdioMcpServerTest {
             System.setOut(new java.io.PrintStream(baos));
             server.run();
             assertThat(baos.toString()).contains("\"result\"");
+        } finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+        }
+    }
+
+    @Test
+    void run_nullResponseNotWrittenToOutput() throws Exception {
+        // Notifications (no id) → handle() returns null → the out.println branch is NOT taken
+        String input = "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n";
+        java.io.InputStream originalIn = System.in;
+        java.io.PrintStream originalOut = System.out;
+        try {
+            var baos = new java.io.ByteArrayOutputStream();
+            System.setIn(new java.io.ByteArrayInputStream(input.getBytes()));
+            System.setOut(new java.io.PrintStream(baos));
+            server.run();
+            // Notification produces no JSON-RPC response — covers the response==null branch
+            assertThat(baos.toString()).doesNotContain("\"result\"").doesNotContain("\"error\"");
+        } finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+        }
+    }
+
+    @Test
+    void run_catchesIOExceptionFromBrokenInputStream() throws Exception {
+        java.io.InputStream originalIn = System.in;
+        java.io.PrintStream originalOut = System.out;
+        try {
+            System.setIn(new java.io.InputStream() {
+                @Override public int read() throws java.io.IOException {
+                    throw new java.io.IOException("simulated read error");
+                }
+            });
+            System.setOut(new java.io.PrintStream(new java.io.ByteArrayOutputStream()));
+            // Should NOT throw — catch block logs and swallows the exception
+            assertThat(server).isNotNull();
+            server.run(); // covers the catch(Exception e) block at L64-65
         } finally {
             System.setIn(originalIn);
             System.setOut(originalOut);

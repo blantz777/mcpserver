@@ -1,9 +1,28 @@
-# mcpserver
+# McpServer Framework
 
-A minimal, framework-agnostic **MCP (Model Context Protocol) server library** for Spring Boot.
-Implements the JSON-RPC 2.0 / Streamable HTTP transport (`POST /mcp`, `GET /mcp → 405`).
+Add MCP (Model Context Protocol) tool support to any Spring Boot application in minutes —
+without writing protocol code, managing JSON-RPC envelopes, or understanding transport details.
 
-Requires only two dependencies: **spring-webmvc** (provided by your app) and **jackson-databind**.
+The **McpServer Framework** is a lightweight Java library that turns your Spring Boot app into
+a fully compliant MCP server. Define your tools, drop in the dependency, and your application
+immediately speaks the protocol that AI assistants like Claude Code use to invoke external
+capabilities. Both transport modes are supported out of the box:
+
+- **HTTP** — serves `POST /mcp` for network-accessible tool servers; ideal for shared or
+  remote deployments where multiple clients connect to one running instance
+- **Stdio** — launches as a subprocess managed by the MCP client; ideal for local tools that
+  run on demand and require no always-on server
+
+Transport selection is controlled by a single property: set `mcp.server.http=true` for HTTP
+mode, or omit it (the default) for stdio mode.
+
+The entire protocol surface — `initialize` handshake, `tools/list` catalog, `tools/call`
+dispatch, `prompts/list` slash commands, session ID management, and graceful error responses —
+is handled by the framework. Your code defines *what* the tools do; the framework handles *how*
+they are advertised and invoked.
+
+**Two dependencies.** `spring-webmvc` is provided by your app. `jackson-databind` is the only
+addition the library brings.
 
 ---
 
@@ -65,10 +84,21 @@ public class MyTools implements McpToolProvider {
 }
 ```
 
-### 2. Register `McpController`
+### 2. Select a transport
 
-`McpController` is a `@RestController` — Spring Boot auto-discovers it via component scan as
-long as your app scans the `com.lantz.mcp` package.
+Set `mcp.server.http` in your `application.properties`:
+
+```properties
+# HTTP transport — serves POST /mcp over the network
+mcp.server.http=true
+
+# Stdio transport (default when property is absent or false)
+# mcp.server.http=false
+```
+
+`McpAutoConfiguration` reads this property and registers the correct bean automatically — no
+explicit `@Bean` registration needed. If your app's base package doesn't cover `com.lantz.mcp`,
+add a scan entry:
 
 ```java
 @SpringBootApplication
@@ -80,15 +110,8 @@ public class MyApplication {
 }
 ```
 
-Or, if `com.lantz.mcp` is already on the class path and your app's base package is
-`com.example`, you can register the controller explicitly:
-
-```java
-@Bean
-public McpController mcpController(McpToolProvider tools) {
-    return new McpController(tools);
-}
-```
+`com.lantz.mcp` covers all subpackages (`config`, `controller`, `pojo`, `service`) so one entry
+is sufficient.
 
 ### 3. Configure Claude Code (or any MCP client)
 
@@ -108,7 +131,7 @@ Add to `~/.claude/settings.json`:
 
 ## Core concepts
 
-### `ToolDefinition`
+### `ToolDefinition` — `com.lantz.mcp.pojo`
 
 Each tool is fully self-contained in a `ToolDefinition`:
 
@@ -138,7 +161,7 @@ ToolDefinition.of(
 )
 ```
 
-### `McpToolProvider`
+### `McpToolProvider` — `com.lantz.mcp.config`
 
 Implement only `toolDefinitions()`. The interface provides everything else:
 
@@ -162,9 +185,14 @@ mcpServerVersion()             ← override for a custom server version  (option
 @Override public String mcpServerVersion() { return "2.1.0"; }
 ```
 
-### `McpController`
+### `McpController` — `com.lantz.mcp.controller`
 
-A `@RestController @RequestMapping("/mcp")` that handles the MCP Streamable HTTP transport:
+A thin `@RestController @RequestMapping("/mcp")` with two responsibilities: accepting
+`POST /mcp` and returning 405 for `GET /mcp`. All JSON-RPC logic is in `McpService`.
+
+### `McpService` — `com.lantz.mcp.service`
+
+Handles all MCP JSON-RPC dispatch:
 
 | Request | Behaviour |
 |---------|-----------|
@@ -173,6 +201,8 @@ A `@RestController @RequestMapping("/mcp")` that handles the MCP Streamable HTTP
 | `POST /mcp` — `ping` | Empty result |
 | `POST /mcp` — `tools/list` | Delegates to `McpToolProvider.getToolInfo()` |
 | `POST /mcp` — `tools/call` | Delegates to `McpToolProvider.dispatchToolCall()` |
+| `POST /mcp` — `prompts/list` | Delegates to `McpToolProvider.getPromptInfo()` — enables slash commands in Claude Code |
+| `POST /mcp` — `prompts/get` | Delegates to `McpToolProvider.getPrompt()` |
 | `POST /mcp` — unknown method | JSON-RPC error `-32601` |
 | `GET /mcp` | 405 Method Not Allowed (no SSE channel) |
 
