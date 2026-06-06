@@ -1,8 +1,5 @@
-package com.lantz.mcp.config;
+package com.lantz.mcp;
 
-import com.lantz.mcp.controller.McpController;
-import com.lantz.mcp.service.StdioMcpServer;
-import com.lantz.mcp.tools.McpToolProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;

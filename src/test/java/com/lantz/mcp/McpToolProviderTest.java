@@ -1,9 +1,8 @@
 package com.lantz.mcp;
 
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.lantz.mcp.tools.McpToolProvider;
-import com.lantz.mcp.tools.ToolDefinition;
-import com.lantz.mcp.tools.ToolParameter;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

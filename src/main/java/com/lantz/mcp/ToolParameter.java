@@ -1,4 +1,4 @@
-package com.lantz.mcp.tools;
+package com.lantz.mcp;
 
 /**
  * Describes a single input parameter of a {@link ToolDefinition}.

@@ -1,11 +1,9 @@
-package com.lantz.mcp.service;
+package com.lantz.mcp;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.lantz.mcp.config.McpAutoConfiguration;
-import com.lantz.mcp.tools.McpToolProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -81,7 +79,7 @@ public class StdioMcpServer implements CommandLineRunner {
 
     // ── JSON-RPC dispatch ─────────────────────────────────────────────────────
 
-    public String handle(String rawMessage) {
+    String handle(String rawMessage) {
         try {
             JsonNode body   = mapper.readTree(rawMessage);
             String   method = body.path("method").asText("");
