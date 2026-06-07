@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * MCP (Model Context Protocol) server — Streamable HTTP transport entry point.
@@ -16,9 +17,16 @@ import org.springframework.web.bind.annotation.*;
  *
  * <p><b>Endpoints</b></p>
  * <ul>
- *   <li>{@code POST /mcp} — all MCP JSON-RPC messages</li>
+ *   <li>{@code POST /mcp} — all MCP JSON-RPC messages; returns JSON or SSE depending on
+ *       the {@code Accept} header and method name</li>
  *   <li>{@code GET /mcp} — returns 405 (no SSE subsidiary channel)</li>
  * </ul>
+ *
+ * <p><b>SSE keepalive for long-running tools</b></p>
+ * <p>When the client sends {@code Accept: text/event-stream} and the JSON-RPC method is
+ * {@code tools/call}, the response is an SSE stream.  Periodic comment keepalives keep
+ * the connection alive while the tool runs; the final {@code data:} event carries the
+ * JSON-RPC result.  All other methods always return {@code application/json}.</p>
  */
 @RestController
 @RequestMapping("/mcp")
@@ -38,15 +46,34 @@ public class McpController {
     /**
      * Main JSON-RPC 2.0 entry point for all MCP messages.
      *
+     * <p>When the request is {@code tools/call} and the client accepts
+     * {@code text/event-stream}, delegates to
+     * {@link McpService#handleToolsCallSse(JsonNode, String)} and returns an
+     * {@link SseEmitter} that sends keepalives while the tool runs.
+     * All other requests delegate to {@link McpService#handleJsonRpc(JsonNode, String)}
+     * and return a plain JSON-RPC response.</p>
+     *
      * @param body      the JSON-RPC request body
      * @param sessionId optional {@code Mcp-Session-Id} from a prior {@code initialize} call
-     * @return a JSON-RPC 2.0 response envelope, or 202 No Content for notifications
+     * @param accept    the {@code Accept} header value (may be {@code null})
+     * @return a JSON-RPC response ({@link ResponseEntity}) or an SSE stream
+     *         ({@link SseEmitter}) for long-running tool calls
      */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE,
-                 produces = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<ObjectNode> handleJsonRpc(
+                 produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.TEXT_EVENT_STREAM_VALUE})
+    public Object handleJsonRpc(
             @RequestBody JsonNode body,
-            @RequestHeader(value = "Mcp-Session-Id", required = false) String sessionId) {
+            @RequestHeader(value = "Mcp-Session-Id", required = false) String sessionId,
+            @RequestHeader(value = "Accept",         required = false) String accept) {
+
+        String method   = body.path("method").asText("");
+        boolean wantsSse = "tools/call".equals(method)
+                && accept != null
+                && accept.contains("text/event-stream");
+
+        if (wantsSse) {
+            return service.handleToolsCallSse(body, sessionId);
+        }
         return service.handleJsonRpc(body, sessionId);
     }
 

@@ -8,9 +8,17 @@ import com.lantz.mcpserver.config.McpToolProvider;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.io.IOException;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 /**
  * JSON-RPC 2.0 dispatch logic for the MCP Streamable HTTP transport.
@@ -25,7 +33,8 @@ import java.util.UUID;
  *   <li>{@code notifications/*} — client notifications (no {@code id} → 202 No Content)</li>
  *   <li>{@code ping} — liveness check</li>
  *   <li>{@code tools/list} — delegates to {@link McpToolProvider#getToolInfo()}</li>
- *   <li>{@code tools/call} — delegates to {@link McpToolProvider#dispatchToolCall}</li>
+ *   <li>{@code tools/call} — delegates to {@link McpToolProvider#dispatchToolCall};
+ *       returns SSE stream with keepalives when the client requests {@code text/event-stream}</li>
  *   <li>{@code prompts/list} — delegates to {@link McpToolProvider#getPromptInfo()}</li>
  *   <li>{@code prompts/get} — delegates to {@link McpToolProvider#getPrompt}</li>
  *   <li>unknown method — JSON-RPC error {@code -32601}</li>
@@ -34,6 +43,20 @@ import java.util.UUID;
 public class McpService {
 
     private static final Logger log = LoggerFactory.getLogger(McpService.class);
+
+    /** SSE timeout for long-running tool calls (1 hour). */
+    static final long SSE_TIMEOUT_MS = 3_600_000L;
+
+    /** Interval between SSE keepalive comments while a tool is running. */
+    static final long KEEPALIVE_SECS = 15L;
+
+    /** Daemon scheduler shared across all SSE tool invocations. */
+    private static final ScheduledExecutorService KEEPALIVE_SCHEDULER =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "mcp-keepalive");
+                t.setDaemon(true);
+                return t;
+            });
 
     private final McpToolProvider tools;
     private final ObjectMapper    mapper = new ObjectMapper();
@@ -82,6 +105,55 @@ public class McpService {
         };
     }
 
+    /**
+     * Handles a {@code tools/call} request via a Server-Sent Events stream.
+     *
+     * <p>Returns immediately with an {@link SseEmitter} that keeps the connection alive by
+     * sending periodic SSE comment keepalives (every {@value #KEEPALIVE_SECS} seconds) while
+     * the tool runs on a background thread.  The final JSON-RPC result is emitted as the last
+     * {@code data:} event.</p>
+     *
+     * <p>Use this path when the client sends {@code Accept: text/event-stream} so that
+     * long-running tools (e.g. {@code review_directory}) are not killed by HTTP client
+     * read-timeouts.</p>
+     *
+     * @param body      the full JSON-RPC request body (must have {@code method: "tools/call"})
+     * @param sessionId optional {@code Mcp-Session-Id} from a prior {@code initialize} call
+     * @return a live {@link SseEmitter}; completes when the tool finishes
+     */
+    public SseEmitter handleToolsCallSse(JsonNode body, String sessionId) {
+        SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
+        JsonNode   id      = body.path("id");
+        JsonNode   params  = body.path("params");
+        String     tool    = params.path("name").asText("");
+
+        log.info("MCP tools/call (SSE) tool='{}' session={}", tool, sessionId);
+
+        ScheduledFuture<?> ping = KEEPALIVE_SCHEDULER.scheduleAtFixedRate(() -> {
+            try {
+                emitter.send(SseEmitter.event().comment("keepalive"));
+            } catch (IOException | IllegalStateException ignored) {
+                // client disconnected — next send will also fail; tool runs to completion anyway
+            }
+        }, KEEPALIVE_SECS, KEEPALIVE_SECS, TimeUnit.SECONDS);
+
+        CompletableFuture.runAsync(() -> {
+            try {
+                ObjectNode toolResult = executeToolCall(params, sessionId);
+                ObjectNode response   = jsonRpcResult(id, toolResult);
+                emitter.send(SseEmitter.event()
+                        .data(mapper.writeValueAsString(response), MediaType.APPLICATION_JSON));
+                emitter.complete();
+            } catch (Exception e) {
+                emitter.completeWithError(e);
+            } finally {
+                ping.cancel(false);
+            }
+        });
+
+        return emitter;
+    }
+
     // ── JSON-RPC method handlers ──────────────────────────────────────────────
 
     private ResponseEntity<ObjectNode> handleInitialize(JsonNode id, JsonNode body) {
@@ -107,7 +179,14 @@ public class McpService {
     }
 
     private ResponseEntity<ObjectNode> handleToolsCall(JsonNode id, JsonNode body, String sessionId) {
-        JsonNode params    = body.path("params");
+        return success(id, executeToolCall(body.path("params"), sessionId));
+    }
+
+    /**
+     * Executes a {@code tools/call} dispatch and returns the content/isError result node.
+     * Shared by the synchronous and SSE paths.
+     */
+    private ObjectNode executeToolCall(JsonNode params, String sessionId) {
         String   toolName  = params.path("name").asText("");
         JsonNode arguments = params.path("arguments");
         String   memoryKey = (sessionId != null && !sessionId.isBlank())
@@ -128,7 +207,7 @@ public class McpService {
         ObjectNode result = mapper.createObjectNode();
         result.set("content", content);
         result.put("isError", isError);
-        return success(id, result);
+        return result;
     }
 
     // ── JSON-RPC envelope helpers ─────────────────────────────────────────────
@@ -137,7 +216,7 @@ public class McpService {
         return ResponseEntity.ok(jsonRpcResult(id, result));
     }
 
-    private ObjectNode jsonRpcResult(JsonNode id, ObjectNode result) {
+    ObjectNode jsonRpcResult(JsonNode id, ObjectNode result) {
         ObjectNode response = mapper.createObjectNode();
         response.put("jsonrpc", "2.0");
         response.set("id",     id);

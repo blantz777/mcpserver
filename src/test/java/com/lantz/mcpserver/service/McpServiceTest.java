@@ -14,6 +14,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -217,6 +221,68 @@ class McpServiceTest {
         assertThat(r.getBody().path("result").path("isError").asBoolean()).isTrue();
         assertThat(r.getBody().path("result").path("content").get(0).path("type").asText())
                 .isEqualTo("text");
+    }
+
+    // ── tools/call SSE — handleToolsCallSse ───────────────────────────────────
+
+    @Test
+    void handleToolsCallSse_returnsEmitterAndDispatchesTool() throws Exception {
+        CompletableFuture<String> capturedKey = new CompletableFuture<>();
+        ArrayNode content = F.arrayNode().add(
+                F.objectNode().put("type", "text").put("text", "done"));
+        when(toolProvider.dispatchToolCall(eq("my_tool"), any(), anyString()))
+                .thenAnswer(inv -> {
+                    capturedKey.complete(inv.getArgument(2));
+                    return content;
+                });
+
+        SseEmitter emitter = service.handleToolsCallSse(
+                OM.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                        + "\"params\":{\"name\":\"my_tool\",\"arguments\":{}}}"),
+                "sse-session");
+
+        assertThat(emitter).isNotNull();
+        String memoryKey = capturedKey.get(5, TimeUnit.SECONDS);
+        assertThat(memoryKey).isEqualTo("mcp:sse-session");
+    }
+
+    @Test
+    void handleToolsCallSse_withNullSession_generatesMemoryKey() throws Exception {
+        CompletableFuture<String> capturedKey = new CompletableFuture<>();
+        when(toolProvider.dispatchToolCall(anyString(), any(), anyString()))
+                .thenAnswer(inv -> {
+                    capturedKey.complete(inv.getArgument(2));
+                    return F.arrayNode();
+                });
+
+        service.handleToolsCallSse(
+                OM.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                        + "\"params\":{\"name\":\"t\",\"arguments\":{}}}"),
+                null);
+
+        String key = capturedKey.get(5, TimeUnit.SECONDS);
+        assertThat(key).startsWith("mcp:");
+        assertThat(key).hasSizeGreaterThan("mcp:".length());
+    }
+
+    @Test
+    void handleToolsCallSse_toolThrows_isHandledAsIsError() throws Exception {
+        // executeToolCall catches the exception and returns isError=true — the emitter still
+        // calls complete() normally (not completeWithError).  We verify the tool was called
+        // by completing a future from inside the (throwing) mock answer.
+        CompletableFuture<String> toolCalled = new CompletableFuture<>();
+        when(toolProvider.dispatchToolCall(anyString(), any(), anyString()))
+                .thenAnswer(inv -> {
+                    toolCalled.complete(inv.getArgument(0));
+                    throw new RuntimeException("oops");
+                });
+
+        service.handleToolsCallSse(
+                OM.readTree("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\","
+                        + "\"params\":{\"name\":\"bad\",\"arguments\":{}}}"),
+                "s");
+
+        assertThat(toolCalled.get(5, TimeUnit.SECONDS)).isEqualTo("bad");
     }
 
     // ── Unknown method → error ────────────────────────────────────────────────

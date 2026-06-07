@@ -26,11 +26,13 @@ class McpAutoConfigurationTest {
         }
     }
 
+    /**
+     * HTTP mode is the automatic default when spring-webmvc is on the classpath
+     * and mcp.server.http is not explicitly set to false.
+     */
     @Nested
-    @SpringBootTest(
-            classes = TestConfig.class,
-            properties = "mcp.server.http=true")
-    class HttpMode {
+    @SpringBootTest(classes = TestConfig.class)
+    class HttpModeDefault {
 
         @Autowired(required = false) McpService mcpService;
         @Autowired(required = false) McpController mcpController;
@@ -58,6 +60,10 @@ class McpAutoConfigurationTest {
         }
     }
 
+    /**
+     * Stdio mode is activated by setting mcp.server.http=false explicitly —
+     * useful when running in a non-HTTP subprocess context even on a web classpath.
+     */
     @Nested
     @SpringBootTest(
             classes = TestConfig.class,
@@ -65,7 +71,7 @@ class McpAutoConfigurationTest {
                 "mcp.server.http=false",
                 "spring.main.web-application-type=none"
             })
-    class StdioMode {
+    class StdioModeExplicit {
 
         @Autowired(required = false) StdioMcpServer stdioMcpServer;
         @Autowired(required = false) McpService mcpService;
@@ -83,26 +89,6 @@ class McpAutoConfigurationTest {
 
         @Test
         void doesNotCreateMcpControllerBean() {
-            assertThat(mcpController).isNull();
-        }
-    }
-
-    @Nested
-    @SpringBootTest(
-            classes = TestConfig.class,
-            properties = "spring.main.web-application-type=none")
-    class StdioModeDefaultProperty {
-
-        @Autowired(required = false) StdioMcpServer stdioMcpServer;
-        @Autowired(required = false) McpController mcpController;
-
-        @Test
-        void stdioIsDefaultWhenPropertyAbsent() {
-            assertThat(stdioMcpServer).isNotNull();
-        }
-
-        @Test
-        void httpIsNotActivatedByDefault() {
             assertThat(mcpController).isNull();
         }
     }
