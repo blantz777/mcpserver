@@ -12,8 +12,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
-
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -89,13 +87,11 @@ class McpControllerTest {
                 .andExpect(jsonPath("$.id").value(7));
     }
 
-    // ── SSE path: tools/call + Accept: text/event-stream → SseEmitter ────────
+    // ── SSE path: tools/call + Accept: text/event-stream ─────────────────────
 
     @Test
     void post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse() throws Exception {
-        SseEmitter emitter = new SseEmitter();
-        emitter.complete();
-        when(service.handleToolsCallSse(any(), isNull())).thenReturn(emitter);
+        doNothing().when(service).handleToolsCallSse(any(), isNull(), any());
 
         mockMvc.perform(post("/mcp")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -104,7 +100,7 @@ class McpControllerTest {
                                 + "\"params\":{\"name\":\"t\",\"arguments\":{}}}"))
                 .andExpect(status().isOk());
 
-        verify(service).handleToolsCallSse(any(), isNull());
+        verify(service).handleToolsCallSse(any(), isNull(), any());
         verify(service, never()).handleJsonRpc(any(), any());
     }
 
@@ -120,7 +116,7 @@ class McpControllerTest {
                 .andExpect(status().isOk());
 
         verify(service).handleJsonRpc(any(), isNull());
-        verify(service, never()).handleToolsCallSse(any(), any());
+        verify(service, never()).handleToolsCallSse(any(), any(), any());
     }
 
     @Test
@@ -135,7 +131,7 @@ class McpControllerTest {
                 .andExpect(status().isOk());
 
         verify(service).handleJsonRpc(any(), isNull());
-        verify(service, never()).handleToolsCallSse(any(), any());
+        verify(service, never()).handleToolsCallSse(any(), any(), any());
     }
 
     // ── Constructor ───────────────────────────────────────────────────────────

@@ -36,6 +36,9 @@ ext {
 }
 
 dependencies {
+    // Servlet API — provided at runtime by the web container.
+    compileOnly "jakarta.servlet:jakarta.servlet-api:6.0.0"
+
     // Spring MVC — provided at runtime by web Spring Boot applications.
     compileOnly "org.springframework:spring-webmvc:${springVersion}"
 

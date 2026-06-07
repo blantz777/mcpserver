@@ -3,11 +3,11 @@ package com.lantz.mcpserver.controller;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.mcpserver.service.McpService;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 /**
  * MCP (Model Context Protocol) server — Streamable HTTP transport entry point.
@@ -64,15 +64,17 @@ public class McpController {
     public Object handleJsonRpc(
             @RequestBody JsonNode body,
             @RequestHeader(value = "Mcp-Session-Id", required = false) String sessionId,
-            @RequestHeader(value = "Accept",         required = false) String accept) {
+            @RequestHeader(value = "Accept",         required = false) String accept,
+            HttpServletResponse httpResp) throws Exception {
 
-        String method   = body.path("method").asText("");
+        String  method   = body.path("method").asText("");
         boolean wantsSse = "tools/call".equals(method)
                 && accept != null
                 && accept.contains("text/event-stream");
 
         if (wantsSse) {
-            return service.handleToolsCallSse(body, sessionId);
+            service.handleToolsCallSse(body, sessionId, httpResp);
+            return null;
         }
         return service.handleJsonRpc(body, sessionId);
     }

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.mcpserver.config.McpToolProvider;
+import jakarta.servlet.http.HttpServletResponse;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,17 +15,17 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import org.springframework.mock.web.MockHttpServletResponse;
 
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
+import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
-import static org.assertj.core.api.Assertions.assertThatCode;
 
 @ExtendWith(MockitoExtension.class)
 class McpServiceTest {
@@ -226,95 +227,82 @@ class McpServiceTest {
 
     // ── tools/call SSE — handleToolsCallSse ───────────────────────────────────
 
+    private static MockHttpServletResponse mockResp() {
+        MockHttpServletResponse r = new MockHttpServletResponse();
+        r.setCharacterEncoding("UTF-8");
+        return r;
+    }
+
+    private static String sseBody(MockHttpServletResponse r) {
+        return new String(r.getContentAsByteArray(), StandardCharsets.UTF_8);
+    }
+
     @Test
-    void handleToolsCallSse_returnsEmitterAndDispatchesTool() throws Exception {
-        CompletableFuture<String> capturedKey = new CompletableFuture<>();
+    void handleToolsCallSse_dispatchesToolAndWritesResult() throws Exception {
         ArrayNode content = F.arrayNode().add(
                 F.objectNode().put("type", "text").put("text", "done"));
         when(toolProvider.dispatchToolCall(eq("my_tool"), any(), anyString()))
-                .thenAnswer(inv -> {
-                    capturedKey.complete(inv.getArgument(2));
-                    return content;
-                });
+                .thenReturn(content);
 
-        SseEmitter emitter = service.handleToolsCallSse(
+        MockHttpServletResponse resp = mockResp();
+        service.handleToolsCallSse(
                 OM.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"my_tool\",\"arguments\":{}}}"),
-                "sse-session");
+                "sse-session", resp);
 
-        assertThat(emitter).isNotNull();
-        String memoryKey = capturedKey.get(5, TimeUnit.SECONDS);
-        assertThat(memoryKey).isEqualTo("mcp:sse-session");
+        verify(toolProvider).dispatchToolCall(eq("my_tool"), any(), eq("mcp:sse-session"));
+        assertThat(sseBody(resp)).contains("\"result\"").contains("\"isError\":false");
     }
 
     @Test
     void handleToolsCallSse_callsOnToolCallProgressHookAndSendsNotifications() throws Exception {
-        // Capture the sink that McpService installs, then exercise it.
-        CompletableFuture<java.util.function.Consumer<String>> sinkRef = new CompletableFuture<>();
-        CompletableFuture<Void> toolDone = new CompletableFuture<>();
-
+        java.util.function.Consumer<String>[] capturedSink = new java.util.function.Consumer[1];
         when(toolProvider.dispatchToolCall(anyString(), any(), anyString()))
-                .thenAnswer(inv -> { toolDone.complete(null); return F.arrayNode(); });
-        doAnswer(inv -> {
-            java.util.function.Consumer<String> s = inv.getArgument(0);
-            if (s != null) sinkRef.complete(s);
-            return null;
-        }).when(toolProvider).onToolCallProgress(any());
+                .thenAnswer(inv -> {
+                    if (capturedSink[0] != null) capturedSink[0].accept("⏳ test progress");
+                    return F.arrayNode();
+                });
+        doAnswer(inv -> { capturedSink[0] = inv.getArgument(0); return null; })
+                .when(toolProvider).onToolCallProgress(any());
 
+        MockHttpServletResponse resp = mockResp();
         service.handleToolsCallSse(
                 OM.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"t\",\"arguments\":{}}}"),
-                "s");
+                "s", resp);
 
-        // Wait for the tool to run, then verify the sink was installed.
-        toolDone.get(5, TimeUnit.SECONDS);
-        java.util.function.Consumer<String> sink = sinkRef.get(5, TimeUnit.SECONDS);
-        assertThat(sink).isNotNull();
-
-        // Calling the sink should not throw (the emitter isn't attached to a real response).
-        assertThatCode(() -> sink.accept("⏳ test progress")).doesNotThrowAnyException();
-
-        // Verify null is passed to clear the sink in the finally block.
+        assertThat(sseBody(resp)).contains("notifications/progress").contains("test progress");
         verify(toolProvider, atLeastOnce()).onToolCallProgress(isNull());
     }
 
     @Test
     void handleToolsCallSse_withNullSession_generatesMemoryKey() throws Exception {
-        CompletableFuture<String> capturedKey = new CompletableFuture<>();
         when(toolProvider.dispatchToolCall(anyString(), any(), anyString()))
-                .thenAnswer(inv -> {
-                    capturedKey.complete(inv.getArgument(2));
-                    return F.arrayNode();
-                });
+                .thenReturn(F.arrayNode());
 
+        MockHttpServletResponse resp = mockResp();
         service.handleToolsCallSse(
                 OM.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"t\",\"arguments\":{}}}"),
-                null);
+                null, resp);
 
-        String key = capturedKey.get(5, TimeUnit.SECONDS);
-        assertThat(key).startsWith("mcp:");
-        assertThat(key).hasSizeGreaterThan("mcp:".length());
+        verify(toolProvider).dispatchToolCall(anyString(), any(),
+                argThat(k -> k.startsWith("mcp:") && k.length() > "mcp:".length()));
     }
 
     @Test
-    void handleToolsCallSse_toolThrows_isHandledAsIsError() throws Exception {
-        // executeToolCall catches the exception and returns isError=true — the emitter still
-        // calls complete() normally (not completeWithError).  We verify the tool was called
-        // by completing a future from inside the (throwing) mock answer.
-        CompletableFuture<String> toolCalled = new CompletableFuture<>();
+    void handleToolsCallSse_toolThrows_writesIsErrorTrue() throws Exception {
         when(toolProvider.dispatchToolCall(anyString(), any(), anyString()))
-                .thenAnswer(inv -> {
-                    toolCalled.complete(inv.getArgument(0));
-                    throw new RuntimeException("oops");
-                });
+                .thenThrow(new RuntimeException("oops"));
 
+        MockHttpServletResponse resp = mockResp();
         service.handleToolsCallSse(
                 OM.readTree("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\","
                         + "\"params\":{\"name\":\"bad\",\"arguments\":{}}}"),
-                "s");
+                "s", resp);
 
-        assertThat(toolCalled.get(5, TimeUnit.SECONDS)).isEqualTo("bad");
+        // executeToolCall catches tool exceptions and returns isError:true
+        assertThat(sseBody(resp)).contains("\"isError\":true").contains("oops");
     }
 
     // ── Unknown method → error ────────────────────────────────────────────────

@@ -5,16 +5,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.mcpserver.config.McpToolProvider;
+import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
+import java.io.PrintWriter;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -106,81 +105,86 @@ public class McpService {
     }
 
     /**
-     * Handles a {@code tools/call} request via a Server-Sent Events stream.
+     * Handles a {@code tools/call} request via a Server-Sent Events stream, writing
+     * directly to {@link HttpServletResponse} on the calling thread.
      *
-     * <p>Returns immediately with an {@link SseEmitter} that keeps the connection alive by
-     * sending periodic SSE comment keepalives (every {@value #KEEPALIVE_SECS} seconds) while
-     * the tool runs on a background thread.  The final JSON-RPC result is emitted as the last
-     * {@code data:} event.</p>
+     * <p>Writing directly avoids the SseEmitter async-context race where events fired
+     * immediately after the emitter is returned (e.g. per-chunk headings) are silently
+     * dropped because Spring hasn't committed the response headers yet.</p>
      *
-     * <p>Use this path when the client sends {@code Accept: text/event-stream} so that
-     * long-running tools (e.g. {@code review_directory}) are not killed by HTTP client
-     * read-timeouts.</p>
+     * <p>Keepalive comments are sent from a background scheduler thread; progress
+     * notifications and the final result are written from the calling thread, so
+     * the {@link com.lantz.protocol.interfaces.ProgressContext} ThreadLocal is visible
+     * throughout the tool call.</p>
      *
      * @param body      the full JSON-RPC request body (must have {@code method: "tools/call"})
      * @param sessionId optional {@code Mcp-Session-Id} from a prior {@code initialize} call
-     * @return a live {@link SseEmitter}; completes when the tool finishes
+     * @param httpResp  the HTTP response to write the SSE stream into
      */
-    public SseEmitter handleToolsCallSse(JsonNode body, String sessionId) {
-        SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
-        JsonNode   id      = body.path("id");
-        JsonNode   params  = body.path("params");
-        String     tool    = params.path("name").asText("");
+    public void handleToolsCallSse(JsonNode body, String sessionId, HttpServletResponse httpResp)
+            throws IOException {
+        JsonNode id     = body.path("id");
+        JsonNode params = body.path("params");
+        String   tool   = params.path("name").asText("");
 
-        // Extract the client's progressToken so progress notifications are spec-compliant.
-        // If the client didn't send one, generate a UUID for this call.
         JsonNode tokenNode     = params.path("_meta").path("progressToken");
         String   progressToken = (tokenNode.isMissingNode() || tokenNode.isNull())
                 ? UUID.randomUUID().toString() : tokenNode.asText();
 
         log.info("MCP tools/call (SSE) tool='{}' session={}", tool, sessionId);
 
+        httpResp.setContentType("text/event-stream");
+        httpResp.setCharacterEncoding("UTF-8");
+        httpResp.setHeader("Cache-Control", "no-cache");
+        httpResp.setHeader("X-Accel-Buffering", "no");
+
+        PrintWriter writer = httpResp.getWriter();
+
+        // Flush headers immediately so the client sees the SSE stream start
+        // before any data events arrive.
+        writer.write(": stream-start\n\n");
+        writer.flush();
+
         ScheduledFuture<?> ping = KEEPALIVE_SCHEDULER.scheduleAtFixedRate(() -> {
-            try {
-                emitter.send(SseEmitter.event().comment("keepalive"));
-            } catch (IOException | IllegalStateException ignored) {
-                // client disconnected — next send will also fail; tool runs to completion anyway
+            synchronized (writer) {
+                writer.write(": keepalive\n\n");
+                writer.flush();
             }
         }, KEEPALIVE_SECS, KEEPALIVE_SECS, TimeUnit.SECONDS);
 
-        CompletableFuture.runAsync(() -> {
-            // Install a progress sink on this thread so tool implementations can send
-            // notifications/progress SSE events back to the client while running.
-            tools.onToolCallProgress(msg -> sendProgress(emitter, progressToken, msg));
-            try {
-                ObjectNode toolResult = executeToolCall(params, sessionId);
-                ObjectNode response   = jsonRpcResult(id, toolResult);
-                emitter.send(SseEmitter.event()
-                        .data(mapper.writeValueAsString(response), MediaType.APPLICATION_JSON));
-                emitter.complete();
-            } catch (Exception e) {
-                emitter.completeWithError(e);
-            } finally {
-                tools.onToolCallProgress(null);
-                ping.cancel(false);
+        tools.onToolCallProgress(msg -> sendProgress(writer, progressToken, msg));
+        try {
+            ObjectNode toolResult = executeToolCall(params, sessionId);
+            ObjectNode response   = jsonRpcResult(id, toolResult);
+            synchronized (writer) {
+                writer.write("data: " + mapper.writeValueAsString(response) + "\n\n");
+                writer.flush();
             }
-        });
-
-        return emitter;
+        } finally {
+            tools.onToolCallProgress(null);
+            ping.cancel(false);
+        }
     }
 
     /**
-     * Emits a single MCP {@code notifications/progress} event on the SSE stream.
+     * Emits a single MCP {@code notifications/progress} event directly to the writer.
      * Errors are swallowed — a disconnected client should not abort the tool.
      */
-    private void sendProgress(SseEmitter emitter, String progressToken, String message) {
+    private void sendProgress(PrintWriter writer, String progressToken, String message) {
         try {
             ObjectNode params = mapper.createObjectNode();
             params.put("progressToken", progressToken);
-            params.put("progress", 0);   // indeterminate — total is unknown
+            params.put("progress", 0);
             params.put("message", message);
             ObjectNode notification = mapper.createObjectNode();
             notification.put("jsonrpc", "2.0");
             notification.put("method", "notifications/progress");
             notification.set("params", params);
-            emitter.send(SseEmitter.event()
-                    .data(mapper.writeValueAsString(notification), MediaType.APPLICATION_JSON));
-        } catch (IOException | IllegalStateException ignored) {}
+            synchronized (writer) {
+                writer.write("data: " + mapper.writeValueAsString(notification) + "\n\n");
+                writer.flush();
+            }
+        } catch (Exception ignored) {}
     }
 
     // ── JSON-RPC method handlers ──────────────────────────────────────────────
