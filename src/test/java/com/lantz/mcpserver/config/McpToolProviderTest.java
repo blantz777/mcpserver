@@ -395,4 +395,13 @@ class McpToolProviderTest {
         var result = provider.buildInitializeResult(F.objectNode());
         assertThat(result.path("capabilities").has("prompts")).isTrue();
     }
+
+    // ── onToolCallProgress — default no-op ────────────────────────────────────
+
+    @Test
+    void onToolCallProgress_defaultIsNoOp() {
+        // The default implementation must not throw for either a real sink or null.
+        assertThatCode(() -> provider.onToolCallProgress(msg -> {})).doesNotThrowAnyException();
+        assertThatCode(() -> provider.onToolCallProgress(null)).doesNotThrowAnyException();
+    }
 }

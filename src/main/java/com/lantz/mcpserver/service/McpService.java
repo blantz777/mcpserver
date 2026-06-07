@@ -127,6 +127,12 @@ public class McpService {
         JsonNode   params  = body.path("params");
         String     tool    = params.path("name").asText("");
 
+        // Extract the client's progressToken so progress notifications are spec-compliant.
+        // If the client didn't send one, generate a UUID for this call.
+        JsonNode tokenNode     = params.path("_meta").path("progressToken");
+        String   progressToken = (tokenNode.isMissingNode() || tokenNode.isNull())
+                ? UUID.randomUUID().toString() : tokenNode.asText();
+
         log.info("MCP tools/call (SSE) tool='{}' session={}", tool, sessionId);
 
         ScheduledFuture<?> ping = KEEPALIVE_SCHEDULER.scheduleAtFixedRate(() -> {
@@ -138,6 +144,9 @@ public class McpService {
         }, KEEPALIVE_SECS, KEEPALIVE_SECS, TimeUnit.SECONDS);
 
         CompletableFuture.runAsync(() -> {
+            // Install a progress sink on this thread so tool implementations can send
+            // notifications/progress SSE events back to the client while running.
+            tools.onToolCallProgress(msg -> sendProgress(emitter, progressToken, msg));
             try {
                 ObjectNode toolResult = executeToolCall(params, sessionId);
                 ObjectNode response   = jsonRpcResult(id, toolResult);
@@ -147,11 +156,31 @@ public class McpService {
             } catch (Exception e) {
                 emitter.completeWithError(e);
             } finally {
+                tools.onToolCallProgress(null);
                 ping.cancel(false);
             }
         });
 
         return emitter;
+    }
+
+    /**
+     * Emits a single MCP {@code notifications/progress} event on the SSE stream.
+     * Errors are swallowed — a disconnected client should not abort the tool.
+     */
+    private void sendProgress(SseEmitter emitter, String progressToken, String message) {
+        try {
+            ObjectNode params = mapper.createObjectNode();
+            params.put("progressToken", progressToken);
+            params.put("progress", 0);   // indeterminate — total is unknown
+            params.put("message", message);
+            ObjectNode notification = mapper.createObjectNode();
+            notification.put("jsonrpc", "2.0");
+            notification.put("method", "notifications/progress");
+            notification.set("params", params);
+            emitter.send(SseEmitter.event()
+                    .data(mapper.writeValueAsString(notification), MediaType.APPLICATION_JSON));
+        } catch (IOException | IllegalStateException ignored) {}
     }
 
     // ── JSON-RPC method handlers ──────────────────────────────────────────────

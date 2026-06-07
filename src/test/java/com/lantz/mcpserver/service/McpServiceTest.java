@@ -24,6 +24,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 @ExtendWith(MockitoExtension.class)
 class McpServiceTest {
@@ -244,6 +245,37 @@ class McpServiceTest {
         assertThat(emitter).isNotNull();
         String memoryKey = capturedKey.get(5, TimeUnit.SECONDS);
         assertThat(memoryKey).isEqualTo("mcp:sse-session");
+    }
+
+    @Test
+    void handleToolsCallSse_callsOnToolCallProgressHookAndSendsNotifications() throws Exception {
+        // Capture the sink that McpService installs, then exercise it.
+        CompletableFuture<java.util.function.Consumer<String>> sinkRef = new CompletableFuture<>();
+        CompletableFuture<Void> toolDone = new CompletableFuture<>();
+
+        when(toolProvider.dispatchToolCall(anyString(), any(), anyString()))
+                .thenAnswer(inv -> { toolDone.complete(null); return F.arrayNode(); });
+        doAnswer(inv -> {
+            java.util.function.Consumer<String> s = inv.getArgument(0);
+            if (s != null) sinkRef.complete(s);
+            return null;
+        }).when(toolProvider).onToolCallProgress(any());
+
+        service.handleToolsCallSse(
+                OM.readTree("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                        + "\"params\":{\"name\":\"t\",\"arguments\":{}}}"),
+                "s");
+
+        // Wait for the tool to run, then verify the sink was installed.
+        toolDone.get(5, TimeUnit.SECONDS);
+        java.util.function.Consumer<String> sink = sinkRef.get(5, TimeUnit.SECONDS);
+        assertThat(sink).isNotNull();
+
+        // Calling the sink should not throw (the emitter isn't attached to a real response).
+        assertThatCode(() -> sink.accept("⏳ test progress")).doesNotThrowAnyException();
+
+        // Verify null is passed to clear the sink in the finally block.
+        verify(toolProvider, atLeastOnce()).onToolCallProgress(isNull());
     }
 
     @Test

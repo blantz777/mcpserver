@@ -67,6 +67,34 @@ public interface McpToolProvider {
      */
     default String mcpServerVersion() { return "1.0.0"; }
 
+    // ── Default: progress hook ────────────────────────────────────────────────
+
+    /**
+     * Called by the SSE transport on the background tool-execution thread immediately
+     * before and after a {@code tools/call} dispatch.
+     *
+     * <p>Override this in your {@link McpToolProvider} implementation to bind or clear
+     * a progress sink on the calling thread.  The canonical pattern is:</p>
+     * <pre>{@code
+     * @Override
+     * public void onToolCallProgress(Consumer<String> sink) {
+     *     if (sink != null) ProgressContext.set(sink);
+     *     else              ProgressContext.clear();
+     * }
+     * }</pre>
+     *
+     * <p>The default implementation is a no-op — tools run without any progress
+     * reporting unless the hosting application overrides this method.</p>
+     *
+     * <p><strong>Threading:</strong> always called on the same thread that will execute
+     * the tool, so thread-locals set here are visible throughout the tool call.</p>
+     *
+     * @param sink a progress consumer that emits MCP {@code notifications/progress}
+     *             SSE events back to the client, or {@code null} to clear the sink
+     *             after the tool call completes
+     */
+    default void onToolCallProgress(java.util.function.Consumer<String> sink) {}
+
     // ── Default: initialize response ──────────────────────────────────────────
 
     /**
