@@ -17,86 +17,87 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Spring Boot auto-configuration for the MCP server transports.
  *
- * <p>Automatically selects the correct transport:</p>
+ * <p>Automatically selects the correct transport:
+ *
  * <ul>
- *   <li><b>HTTP mode</b> — {@code spring-webmvc} is on the classpath (default for web apps)
- *       and {@code mcp.server.http} is not explicitly {@code false}.
- *       Registers {@link McpController} at {@code POST /mcp}.</li>
- *   <li><b>Stdio mode</b> — {@code spring-webmvc} is absent <em>or</em>
- *       {@code mcp.server.http=false} is set explicitly (useful for testing stdio in a
- *       web-classpath environment). Registers {@link StdioMcpServer} as a
- *       {@link org.springframework.boot.CommandLineRunner}.</li>
+ *   <li><b>HTTP mode</b> — {@code spring-webmvc} is on the classpath (default for web apps) and
+ *       {@code mcp.server.http} is not explicitly {@code false}. Registers {@link McpController} at
+ *       {@code POST /mcp}.
+ *   <li><b>Stdio mode</b> — {@code spring-webmvc} is absent <em>or</em> {@code
+ *       mcp.server.http=false} is set explicitly (useful for testing stdio in a web-classpath
+ *       environment). Registers {@link StdioMcpServer} as a {@link
+ *       org.springframework.boot.CommandLineRunner}.
  * </ul>
  *
- * <p>Both transports require a {@link McpToolProvider} bean in the application context.</p>
+ * <p>Both transports require a {@link McpToolProvider} bean in the application context.
  *
- * <p>The two inner {@code @Configuration} classes are deliberately separate so that
- * Spring never attempts to load the return type of a {@code @Bean} method when the
- * corresponding class is absent from the classpath.</p>
+ * <p>The two inner {@code @Configuration} classes are deliberately separate so that Spring never
+ * attempts to load the return type of a {@code @Bean} method when the corresponding class is absent
+ * from the classpath.
  */
 @AutoConfiguration
 public class McpAutoConfiguration {
 
-    /** Creates the auto-configuration entry point; transport beans are in the nested classes. */
-    public McpAutoConfiguration() {}
+  /** Creates the auto-configuration entry point; transport beans are in the nested classes. */
+  public McpAutoConfiguration() {}
 
-    /**
-     * Activates when {@code spring-webmvc} is on the classpath and
-     * {@code mcp.server.http} is not explicitly {@code false}.
-     * This is the automatic default for any Spring Boot web application.
-     */
-    @Configuration
-    @ConditionalOnClass(name = "org.springframework.web.servlet.DispatcherServlet")
-    @ConditionalOnProperty(name = "mcp.server.http", havingValue = "true", matchIfMissing = true)
-    @ConditionalOnBean(McpToolProvider.class)
-    static class WebMcpConfiguration {
+  /**
+   * Activates when {@code spring-webmvc} is on the classpath and {@code mcp.server.http} is not
+   * explicitly {@code false}. This is the automatic default for any Spring Boot web application.
+   */
+  @Configuration
+  @ConditionalOnClass(name = "org.springframework.web.servlet.DispatcherServlet")
+  @ConditionalOnProperty(name = "mcp.server.http", havingValue = "true", matchIfMissing = true)
+  @ConditionalOnBean(McpToolProvider.class)
+  static class WebMcpConfiguration {
 
-        @Bean
-        @ConditionalOnMissingBean
-        McpService mcpService(McpToolProvider tools) {
-            return new McpService(tools);
-        }
-
-        @Bean
-        @ConditionalOnMissingBean
-        McpController mcpController(McpService service) {
-            return new McpController(service);
-        }
+    @Bean
+    @ConditionalOnMissingBean
+    McpService mcpService(final McpToolProvider tools) {
+      return new McpService(tools);
     }
 
-    /**
-     * Activates when {@code spring-webmvc} is absent (non-web subprocess)
-     * OR when {@code mcp.server.http=false} is set explicitly (e.g. in tests).
-     */
-    @Configuration
-    @Conditional(StdioActiveCondition.class)
-    @ConditionalOnBean(McpToolProvider.class)
-    static class StdioMcpConfiguration {
+    @Bean
+    @ConditionalOnMissingBean
+    McpController mcpController(final McpService service) {
+      return new McpController(service);
+    }
+  }
 
-        @Bean
-        @ConditionalOnMissingBean
-        StdioMcpServer stdioMcpServer(McpToolProvider tools) {
-            return new StdioMcpServer(tools);
-        }
+  /**
+   * Activates when {@code spring-webmvc} is absent (non-web subprocess) OR when {@code
+   * mcp.server.http=false} is set explicitly (e.g. in tests).
+   */
+  @Configuration
+  @Conditional(StdioActiveCondition.class)
+  @ConditionalOnBean(McpToolProvider.class)
+  static class StdioMcpConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    StdioMcpServer stdioMcpServer(final McpToolProvider tools) {
+      return new StdioMcpServer(tools);
+    }
+  }
+
+  /**
+   * Stdio transport is active when either:
+   *
+   * <ul>
+   *   <li>{@code spring-webmvc} is not on the classpath (non-web subprocess), or
+   *   <li>{@code mcp.server.http=false} is set explicitly.
+   * </ul>
+   */
+  static class StdioActiveCondition extends AnyNestedCondition {
+
+    StdioActiveCondition() {
+      super(ConfigurationPhase.PARSE_CONFIGURATION);
     }
 
-    /**
-     * Stdio transport is active when either:
-     * <ul>
-     *   <li>{@code spring-webmvc} is not on the classpath (non-web subprocess), or</li>
-     *   <li>{@code mcp.server.http=false} is set explicitly.</li>
-     * </ul>
-     */
-    static class StdioActiveCondition extends AnyNestedCondition {
+    @ConditionalOnMissingClass("org.springframework.web.servlet.DispatcherServlet")
+    static class NoWebMvc {}
 
-        StdioActiveCondition() {
-            super(ConfigurationPhase.PARSE_CONFIGURATION);
-        }
-
-        @ConditionalOnMissingClass("org.springframework.web.servlet.DispatcherServlet")
-        static class NoWebMvc {}
-
-        @ConditionalOnProperty(name = "mcp.server.http", havingValue = "false")
-        static class ExplicitStdio {}
-    }
+    @ConditionalOnProperty(name = "mcp.server.http", havingValue = "false")
+    static class ExplicitStdio {}
+  }
 }
