@@ -1,6 +1,7 @@
 package com.lantz.mcpserver.config;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.lantz.mcpserver.pojo.ToolDefinition;
@@ -55,9 +56,10 @@ class McpToolProviderTest {
 
   @Test
   void toolDefinitions_returnsConfiguredList() {
-    assertThat(provider.toolDefinitions()).hasSize(2);
-    assertThat(provider.toolDefinitions().get(0).name()).isEqualTo("generate_image");
-    assertThat(provider.toolDefinitions().get(1).name()).isEqualTo("deep_code_review");
+    assertAll(
+        () -> assertThat(provider.toolDefinitions()).hasSize(2),
+        () -> assertThat(provider.toolDefinitions().getFirst().name()).isEqualTo("generate_image"),
+        () -> assertThat(provider.toolDefinitions().get(1).name()).isEqualTo("deep_code_review"));
   }
 
   // ── findMcpTool() ─────────────────────────────────────────────────────────
@@ -151,8 +153,9 @@ class McpToolProviderTest {
   @Test
   void getToolInfo_returnsObjectWithToolsArray() {
     var info = provider.getToolInfo();
-    assertThat(info.has("tools")).isTrue();
-    assertThat(info.path("tools").isArray()).isTrue();
+    assertAll(
+        () -> assertThat(info.has("tools")).isTrue(),
+        () -> assertThat(info.path("tools").isArray()).isTrue());
   }
 
   @Test
@@ -163,8 +166,9 @@ class McpToolProviderTest {
   @Test
   void getToolInfo_toolsHaveCorrectNames() {
     var tools = provider.getToolInfo().path("tools");
-    assertThat(tools.get(0).path("name").asText()).isEqualTo("generate_image");
-    assertThat(tools.get(1).path("name").asText()).isEqualTo("deep_code_review");
+    assertAll(
+        () -> assertThat(tools.get(0).path("name").asText()).isEqualTo("generate_image"),
+        () -> assertThat(tools.get(1).path("name").asText()).isEqualTo("deep_code_review"));
   }
 
   @Test
@@ -183,18 +187,23 @@ class McpToolProviderTest {
   @Test
   void getToolInfo_inputSchemaContainsParameters() {
     var schema = provider.getToolInfo().path("tools").get(0).path("inputSchema");
-    assertThat(schema.path("properties").has("prompt")).isTrue();
-    assertThat(schema.path("properties").path("prompt").path("type").asText()).isEqualTo("string");
-    assertThat(schema.path("properties").path("prompt").path("description").asText())
-        .isEqualTo("Image description.");
+    assertAll(
+        () -> assertThat(schema.path("properties").has("prompt")).isTrue(),
+        () ->
+            assertThat(schema.path("properties").path("prompt").path("type").asText())
+                .isEqualTo("string"),
+        () ->
+            assertThat(schema.path("properties").path("prompt").path("description").asText())
+                .isEqualTo("Image description."));
   }
 
   @Test
   void getToolInfo_requiredArrayContainsParameterNames() {
     var schema = provider.getToolInfo().path("tools").get(0).path("inputSchema");
     var required = schema.path("required");
-    assertThat(required.isArray()).isTrue();
-    assertThat(required.get(0).asText()).isEqualTo("prompt");
+    assertAll(
+        () -> assertThat(required.isArray()).isTrue(),
+        () -> assertThat(required.get(0).asText()).isEqualTo("prompt"));
   }
 
   @Test
@@ -202,8 +211,9 @@ class McpToolProviderTest {
     var noParams = ToolDefinition.of("no_params", "desc", List.of(), p -> false, (a, k) -> null);
     McpToolProvider p = () -> List.of(noParams);
     var schema = p.getToolInfo().path("tools").get(0).path("inputSchema");
-    assertThat(schema.path("properties").size()).isEqualTo(0);
-    assertThat(schema.path("required").size()).isEqualTo(0);
+    assertAll(
+        () -> assertThat(schema.path("properties").size()).isEqualTo(0),
+        () -> assertThat(schema.path("required").size()).isEqualTo(0));
   }
 
   @Test
@@ -255,8 +265,9 @@ class McpToolProviderTest {
     var info2 = p2.getToolInfo();
     // Both must be valid tool catalogs (may or may not be same object depending on JVM lambda
     // class)
-    assertThat(info1.path("tools").size()).isGreaterThanOrEqualTo(0);
-    assertThat(info2.path("tools").size()).isGreaterThanOrEqualTo(0);
+    assertAll(
+        () -> assertThat(info1.path("tools").size()).isGreaterThanOrEqualTo(0),
+        () -> assertThat(info2.path("tools").size()).isGreaterThanOrEqualTo(0));
   }
 
   @Test
@@ -284,8 +295,9 @@ class McpToolProviderTest {
             (a, k) -> null);
     McpToolProvider p = () -> List.of(multi);
     var schema = p.getToolInfo().path("tools").get(0).path("inputSchema");
-    assertThat(schema.path("properties").size()).isEqualTo(3);
-    assertThat(schema.path("required").size()).isEqualTo(3);
+    assertAll(
+        () -> assertThat(schema.path("properties").size()).isEqualTo(3),
+        () -> assertThat(schema.path("required").size()).isEqualTo(3));
   }
 
   // ── getPromptInfo() ───────────────────────────────────────────────────────
@@ -299,16 +311,20 @@ class McpToolProviderTest {
   @Test
   void getPromptInfo_promptHasNameAndDescription() {
     var p = provider.getPromptInfo().path("prompts").get(0);
-    assertThat(p.path("name").asText()).isEqualTo("generate_image");
-    assertThat(p.path("description").asText()).isEqualTo("Generates an image from a prompt.");
+    assertAll(
+        () -> assertThat(p.path("name").asText()).isEqualTo("generate_image"),
+        () ->
+            assertThat(p.path("description").asText())
+                .isEqualTo("Generates an image from a prompt."));
   }
 
   @Test
   void getPromptInfo_promptArgumentMatchesToolParameter() {
     var arg = provider.getPromptInfo().path("prompts").get(0).path("arguments").get(0);
-    assertThat(arg.path("name").asText()).isEqualTo("prompt");
-    assertThat(arg.path("description").asText()).isEqualTo("Image description.");
-    assertThat(arg.path("required").asBoolean()).isTrue();
+    assertAll(
+        () -> assertThat(arg.path("name").asText()).isEqualTo("prompt"),
+        () -> assertThat(arg.path("description").asText()).isEqualTo("Image description."),
+        () -> assertThat(arg.path("required").asBoolean()).isTrue());
   }
 
   @Test
@@ -331,10 +347,13 @@ class McpToolProviderTest {
   void getPrompt_returnsDescriptionAndUserMessage() {
     var args = F.objectNode().put("prompt", "a sunset");
     var result = provider.getPrompt("generate_image", args);
-    assertThat(result.path("description").asText()).isEqualTo("Generates an image from a prompt.");
     var msg = result.path("messages").get(0);
-    assertThat(msg.path("role").asText()).isEqualTo("user");
-    assertThat(msg.path("content").path("type").asText()).isEqualTo("text");
+    assertAll(
+        () ->
+            assertThat(result.path("description").asText())
+                .isEqualTo("Generates an image from a prompt."),
+        () -> assertThat(msg.path("role").asText()).isEqualTo("user"),
+        () -> assertThat(msg.path("content").path("type").asText()).isEqualTo("text"));
   }
 
   @Test
@@ -427,7 +446,9 @@ class McpToolProviderTest {
   @Test
   void onToolCallProgress_defaultIsNoOp() {
     // The default implementation must not throw for either a real sink or null.
-    assertThatCode(() -> provider.onToolCallProgress(msg -> {})).doesNotThrowAnyException();
-    assertThatCode(() -> provider.onToolCallProgress(null)).doesNotThrowAnyException();
+    assertAll(
+        () ->
+            assertThatCode(() -> provider.onToolCallProgress(msg -> {})).doesNotThrowAnyException(),
+        () -> assertThatCode(() -> provider.onToolCallProgress(null)).doesNotThrowAnyException());
   }
 }

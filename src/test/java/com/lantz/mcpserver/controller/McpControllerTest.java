@@ -1,6 +1,7 @@
 package com.lantz.mcpserver.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -46,34 +47,36 @@ class McpControllerTest {
   // ── POST /mcp → delegates to McpService ──────────────────────────────────
 
   @Test
-  void post_mcp_delegatesBodyAndSessionIdToService() throws Exception {
+  void post_mcp_delegatesBodyAndSessionIdToService() {
     ObjectNode response = F.objectNode().put("jsonrpc", "2.0");
     when(service.handleJsonRpc(any(), eq("my-session"))).thenReturn(ResponseEntity.ok(response));
 
-    mockMvc
-        .perform(
-            post("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .header("Mcp-Session-Id", "my-session")
-                .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"))
-        .andExpect(status().isOk());
-
-    verify(service).handleJsonRpc(any(), eq("my-session"));
+    assertAll(
+        () ->
+            mockMvc
+                .perform(
+                    post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Mcp-Session-Id", "my-session")
+                        .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"))
+                .andExpect(status().isOk()),
+        () -> verify(service).handleJsonRpc(any(), eq("my-session")));
   }
 
   @Test
-  void post_mcp_passesNullSessionIdWhenHeaderAbsent() throws Exception {
+  void post_mcp_passesNullSessionIdWhenHeaderAbsent() {
     ObjectNode response = F.objectNode().put("jsonrpc", "2.0");
     when(service.handleJsonRpc(any(), isNull())).thenReturn(ResponseEntity.ok(response));
 
-    mockMvc
-        .perform(
-            post("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"))
-        .andExpect(status().isOk());
-
-    verify(service).handleJsonRpc(any(), isNull());
+    assertAll(
+        () ->
+            mockMvc
+                .perform(
+                    post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"))
+                .andExpect(status().isOk()),
+        () -> verify(service).handleJsonRpc(any(), isNull()));
   }
 
   @Test
@@ -96,53 +99,56 @@ class McpControllerTest {
   void post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse() throws Exception {
     doNothing().when(service).handleToolsCallSse(any(), isNull(), any());
 
-    mockMvc
-        .perform(
-            post("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(MediaType.TEXT_EVENT_STREAM, MediaType.APPLICATION_JSON)
-                .content(
-                    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
-                        + "\"params\":{\"name\":\"t\",\"arguments\":{}}}"))
-        .andExpect(status().isOk());
-
-    verify(service).handleToolsCallSse(any(), isNull(), any());
-    verify(service, never()).handleJsonRpc(any(), any());
+    assertAll(
+        () ->
+            mockMvc
+                .perform(
+                    post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.TEXT_EVENT_STREAM, MediaType.APPLICATION_JSON)
+                        .content(
+                            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                                + "\"params\":{\"name\":\"t\",\"arguments\":{}}}"))
+                .andExpect(status().isOk()),
+        () -> verify(service).handleToolsCallSse(any(), isNull(), any()),
+        () -> verify(service, never()).handleJsonRpc(any(), any()));
   }
 
   @Test
-  void post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc() throws Exception {
+  void post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc() {
     ObjectNode response = F.objectNode().put("jsonrpc", "2.0");
     when(service.handleJsonRpc(any(), isNull())).thenReturn(ResponseEntity.ok(response));
 
-    mockMvc
-        .perform(
-            post("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
-                .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"))
-        .andExpect(status().isOk());
-
-    verify(service).handleJsonRpc(any(), isNull());
-    verify(service, never()).handleToolsCallSse(any(), any(), any());
+    assertAll(
+        () ->
+            mockMvc
+                .perform(
+                    post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
+                        .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}"))
+                .andExpect(status().isOk()),
+        () -> verify(service).handleJsonRpc(any(), isNull()),
+        () -> verify(service, never()).handleToolsCallSse(any(), any(), any()));
   }
 
   @Test
-  void post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc() throws Exception {
+  void post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc() {
     ObjectNode response = F.objectNode().put("jsonrpc", "2.0");
     when(service.handleJsonRpc(any(), isNull())).thenReturn(ResponseEntity.ok(response));
 
-    mockMvc
-        .perform(
-            post("/mcp")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
-                        + "\"params\":{\"name\":\"t\",\"arguments\":{}}}"))
-        .andExpect(status().isOk());
-
-    verify(service).handleJsonRpc(any(), isNull());
-    verify(service, never()).handleToolsCallSse(any(), any(), any());
+    assertAll(
+        () ->
+            mockMvc
+                .perform(
+                    post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(
+                            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                                + "\"params\":{\"name\":\"t\",\"arguments\":{}}}"))
+                .andExpect(status().isOk()),
+        () -> verify(service).handleJsonRpc(any(), isNull()),
+        () -> verify(service, never()).handleToolsCallSse(any(), any(), any()));
   }
 
   // ── Constructor ───────────────────────────────────────────────────────────

@@ -50,9 +50,9 @@ public class McpService {
   private static final ScheduledExecutorService KEEPALIVE_SCHEDULER =
       Executors.newSingleThreadScheduledExecutor(
           r -> {
-            final Thread t = new Thread(r, "mcp-keepalive");
-            t.setDaemon(true);
-            return t;
+            final Thread thread = new Thread(r, "mcp-keepalive");
+            thread.setDaemon(true);
+            return thread;
           });
 
   private final McpToolProvider tools;
@@ -86,19 +86,22 @@ public class McpService {
     log.debug("MCP {} id={} session={}", method, idNode, sessionId);
 
     // Notifications have no "id" — 202 No Content, no body
+    final ResponseEntity<ObjectNode> response;
     if (idNode.isMissingNode() || idNode.isNull()) {
-      return ResponseEntity.accepted().build();
+      response = ResponseEntity.accepted().build();
+    } else {
+      response =
+          switch (method) {
+            case "initialize" -> handleInitialize(idNode, body);
+            case "ping" -> success(idNode, mapper.createObjectNode());
+            case "tools/list" -> success(idNode, tools.getToolInfo());
+            case "tools/call" -> handleToolsCall(idNode, body, sessionId);
+            case "prompts/list" -> success(idNode, tools.getPromptInfo());
+            case "prompts/get" -> handlePromptsGet(idNode, body);
+            default -> jsonRpcError(idNode, -32601, "Method not found: " + method);
+          };
     }
-
-    return switch (method) {
-      case "initialize" -> handleInitialize(idNode, body);
-      case "ping" -> success(idNode, mapper.createObjectNode());
-      case "tools/list" -> success(idNode, tools.getToolInfo());
-      case "tools/call" -> handleToolsCall(idNode, body, sessionId);
-      case "prompts/list" -> success(idNode, tools.getPromptInfo());
-      case "prompts/get" -> handlePromptsGet(idNode, body);
-      default -> jsonRpcError(idNode, -32601, "Method not found: " + method);
-    };
+    return response;
   }
 
   /**
@@ -121,7 +124,7 @@ public class McpService {
   public void handleToolsCallSse(
       final JsonNode body, final String sessionId, final HttpServletResponse httpResp)
       throws IOException {
-    final JsonNode id = body.path("id");
+    final JsonNode idNode = body.path("id");
     final JsonNode params = body.path("params");
     final String tool = params.path("name").asText("");
 
@@ -161,7 +164,7 @@ public class McpService {
     tools.onToolCallProgress(msg -> sendProgress(writer, writeLock, progressToken, msg));
     try {
       final ObjectNode toolResult = executeToolCall(params, sessionId);
-      final ObjectNode response = jsonRpcResult(id, toolResult);
+      final ObjectNode response = jsonRpcResult(idNode, toolResult);
       synchronized (writeLock) {
         writer.write("data: " + mapper.writeValueAsString(response) + "\n\n");
         writer.flush();
@@ -200,7 +203,7 @@ public class McpService {
 
   // ── JSON-RPC method handlers ──────────────────────────────────────────────
 
-  private ResponseEntity<ObjectNode> handleInitialize(final JsonNode id, final JsonNode body) {
+  private ResponseEntity<ObjectNode> handleInitialize(final JsonNode idNode, final JsonNode body) {
     final String clientName = body.path("params").path("clientInfo").path("name").asText("unknown");
     log.info(
         "MCP initialize — client='{}' protocolVersion='{}'",
@@ -212,23 +215,27 @@ public class McpService {
 
     return ResponseEntity.ok()
         .headers(headers)
-        .body(jsonRpcResult(id, tools.buildInitializeResult(body)));
+        .body(jsonRpcResult(idNode, tools.buildInitializeResult(body)));
   }
 
-  private ResponseEntity<ObjectNode> handlePromptsGet(final JsonNode id, final JsonNode body) {
+  private ResponseEntity<ObjectNode> handlePromptsGet(final JsonNode idNode, final JsonNode body) {
     final JsonNode params = body.path("params");
     final String name = params.path("name").asText("");
     final JsonNode args = params.path("arguments");
+    ResponseEntity<ObjectNode>
+        result; // NOPMD - LocalVariableCouldBeFinal: Java prohibits final on try-catch blank
+    // variable
     try {
-      return success(id, tools.getPrompt(name, args));
+      result = success(idNode, tools.getPrompt(name, args));
     } catch (IllegalArgumentException e) {
-      return jsonRpcError(id, -32602, e.getMessage());
+      result = jsonRpcError(idNode, -32602, e.getMessage());
     }
+    return result;
   }
 
   private ResponseEntity<ObjectNode> handleToolsCall(
-      final JsonNode id, final JsonNode body, final String sessionId) {
-    return success(id, executeToolCall(body.path("params"), sessionId));
+      final JsonNode idNode, final JsonNode body, final String sessionId) {
+    return success(idNode, executeToolCall(body.path("params"), sessionId));
   }
 
   /**
@@ -271,26 +278,26 @@ public class McpService {
 
   // ── JSON-RPC envelope helpers ─────────────────────────────────────────────
 
-  private ResponseEntity<ObjectNode> success(final JsonNode id, final ObjectNode result) {
-    return ResponseEntity.ok(jsonRpcResult(id, result));
+  private ResponseEntity<ObjectNode> success(final JsonNode idNode, final ObjectNode result) {
+    return ResponseEntity.ok(jsonRpcResult(idNode, result));
   }
 
-  ObjectNode jsonRpcResult(final JsonNode id, final ObjectNode result) {
+  ObjectNode jsonRpcResult(final JsonNode idNode, final ObjectNode result) {
     final ObjectNode response = mapper.createObjectNode();
     response.put("jsonrpc", "2.0");
-    response.set("id", id);
+    response.set("id", idNode);
     response.set("result", result);
     return response;
   }
 
   private ResponseEntity<ObjectNode> jsonRpcError(
-      final JsonNode id, final int code, final String message) {
+      final JsonNode idNode, final int code, final String message) {
     final ObjectNode error = mapper.createObjectNode();
     error.put("code", code);
     error.put("message", message);
     final ObjectNode response = mapper.createObjectNode();
     response.put("jsonrpc", "2.0");
-    response.set("id", id);
+    response.set("id", idNode);
     response.set("error", error);
     return ResponseEntity.ok(response);
   }

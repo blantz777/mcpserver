@@ -49,11 +49,11 @@ public class StdioMcpServer implements CommandLineRunner {
   @Override
   public void run(String... args) {
     log.info("StdioMcpServer started — reading JSON-RPC from stdin");
-    try (BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
+    try (BufferedReader reader = new BufferedReader(new InputStreamReader(System.in));
         PrintWriter out = new PrintWriter(System.out, true)) {
 
       String line;
-      while ((line = in.readLine()) != null) {
+      while ((line = reader.readLine()) != null) {
         if (line.isBlank()) continue;
         final String response = handle(line);
         if (response != null) {
@@ -75,37 +75,37 @@ public class StdioMcpServer implements CommandLineRunner {
    * @return the JSON-encoded response string, or {@code null} for notifications (no {@code id})
    */
   public String handle(final String rawMessage) {
+    String responseJson = null;
     try {
       final JsonNode body = mapper.readTree(rawMessage);
       final String method = body.path("method").asText("");
-      final JsonNode id = body.path("id");
+      final JsonNode idNode = body.path("id");
 
-      // Notifications have no "id" — no response
-      if (id.isMissingNode() || id.isNull()) return null;
+      if (!idNode.isMissingNode() && !idNode.isNull()) {
+        final ObjectNode result =
+            switch (method) {
+              case "initialize" -> handleInitialize(body);
+              case "ping" -> mapper.createObjectNode();
+              case "tools/list" -> tools.getToolInfo();
+              case "tools/call" -> handleToolsCall(body);
+              default -> null;
+            };
 
-      final ObjectNode result =
-          switch (method) {
-            case "initialize" -> handleInitialize(body);
-            case "ping" -> mapper.createObjectNode();
-            case "tools/list" -> tools.getToolInfo();
-            case "tools/call" -> handleToolsCall(body);
-            default -> null;
-          };
-
-      if (result != null) {
-        return mapper.writeValueAsString(envelope(id, result));
+        if (result != null) {
+          responseJson = mapper.writeValueAsString(envelope(idNode, result));
+        } else {
+          final ObjectNode error =
+              mapper
+                  .createObjectNode()
+                  .put("code", -32601)
+                  .put("message", "Method not found: " + method);
+          responseJson = mapper.writeValueAsString(envelopeError(idNode, error));
+        }
       }
-      final ObjectNode error =
-          mapper
-              .createObjectNode()
-              .put("code", -32601)
-              .put("message", "Method not found: " + method);
-      return mapper.writeValueAsString(envelopeError(id, error));
-
     } catch (Exception e) {
       log.warn("Error handling message: {}", rawMessage, e);
-      return null;
     }
+    return responseJson;
   }
 
   private ObjectNode handleInitialize(final JsonNode body) {
@@ -148,19 +148,19 @@ public class StdioMcpServer implements CommandLineRunner {
 
   // ── Helpers ───────────────────────────────────────────────────────────────
 
-  private ObjectNode envelope(final JsonNode id, final ObjectNode result) {
-    final ObjectNode r = mapper.createObjectNode();
-    r.put("jsonrpc", "2.0");
-    r.set("id", id);
-    r.set("result", result);
-    return r;
+  private ObjectNode envelope(final JsonNode idNode, final ObjectNode result) {
+    final ObjectNode response = mapper.createObjectNode();
+    response.put("jsonrpc", "2.0");
+    response.set("id", idNode);
+    response.set("result", result);
+    return response;
   }
 
-  private ObjectNode envelopeError(final JsonNode id, final ObjectNode error) {
-    final ObjectNode r = mapper.createObjectNode();
-    r.put("jsonrpc", "2.0");
-    r.set("id", id);
-    r.set("error", error);
-    return r;
+  private ObjectNode envelopeError(final JsonNode idNode, final ObjectNode error) {
+    final ObjectNode response = mapper.createObjectNode();
+    response.put("jsonrpc", "2.0");
+    response.set("id", idNode);
+    response.set("error", error);
+    return response;
   }
 }

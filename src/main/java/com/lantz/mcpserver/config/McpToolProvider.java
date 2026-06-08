@@ -112,8 +112,8 @@ public interface McpToolProvider {
    * @return the {@code result} {@link ObjectNode} ready to embed in the JSON-RPC response
    */
   default ObjectNode buildInitializeResult(JsonNode requestBody) {
-    final JsonNodeFactory f = JsonNodeFactory.instance;
-    final ObjectNode result = f.objectNode();
+    final JsonNodeFactory nodeFactory = JsonNodeFactory.instance;
+    final ObjectNode result = nodeFactory.objectNode();
     result.put("protocolVersion", PROTOCOL_VERSION);
     final ObjectNode caps = result.putObject("capabilities");
     caps.putObject("tools");
@@ -192,15 +192,16 @@ public interface McpToolProvider {
    *     {"prompts":[{"name":...,"description":...,"arguments":[...]}]}}
    */
   default ObjectNode getPromptInfo() {
-    final JsonNodeFactory f = JsonNodeFactory.instance;
-    final ArrayNode prompts = f.arrayNode();
+    final JsonNodeFactory nodeFactory = JsonNodeFactory.instance;
+    final ArrayNode prompts = nodeFactory.arrayNode();
     for (final ToolDefinition def : toolDefinitions()) {
       final ObjectNode prompt =
-          f.objectNode().put("name", def.name()).put("description", def.description());
+          nodeFactory.objectNode().put("name", def.name()).put("description", def.description());
       final ArrayNode args = prompt.putArray("arguments");
       for (final ToolParameter param : def.parameters()) {
         final ObjectNode arg =
-            f.objectNode()
+            nodeFactory
+                .objectNode()
                 .put("name", param.name())
                 .put("description", param.description())
                 .put("required", true);
@@ -208,7 +209,7 @@ public interface McpToolProvider {
       }
       prompts.add(prompt);
     }
-    return f.objectNode().set("prompts", prompts);
+    return nodeFactory.objectNode().set("prompts", prompts);
   }
 
   /**
@@ -230,8 +231,8 @@ public interface McpToolProvider {
             .findFirst()
             .orElseThrow(() -> new IllegalArgumentException("Unknown prompt: " + name));
 
-    final JsonNodeFactory f = JsonNodeFactory.instance;
-    final ObjectNode result = f.objectNode().put("description", tool.description());
+    final JsonNodeFactory nodeFactory = JsonNodeFactory.instance;
+    final ObjectNode result = nodeFactory.objectNode().put("description", tool.description());
     final ObjectNode message = result.putArray("messages").addObject();
     message.put("role", "user");
     message.putObject("content").put("type", "text").put("text", buildPromptMessage(tool, args));
@@ -264,38 +265,44 @@ public interface McpToolProvider {
    */
   default String buildPromptMessage(final ToolDefinition tool, final JsonNode args) {
     final List<ToolParameter> params = tool.parameters();
-    if (params.isEmpty()) return "Use tool: " + tool.name();
-    final String firstValue = args.path(params.getFirst().name()).asText("").strip();
-    return "Use " + tool.name() + ": " + firstValue;
+    final String message;
+    if (params.isEmpty()) {
+      message = "Use tool: " + tool.name();
+    } else {
+      final String firstValue = args.path(params.getFirst().name()).asText("").strip();
+      message = "Use " + tool.name() + ": " + firstValue;
+    }
+    return message;
   }
 
   private static ObjectNode buildCatalog(final List<ToolDefinition> defs) {
-    final JsonNodeFactory f = JsonNodeFactory.instance;
-    final ArrayNode tools = f.arrayNode();
+    final JsonNodeFactory nodeFactory = JsonNodeFactory.instance;
+    final ArrayNode tools = nodeFactory.arrayNode();
 
     for (final ToolDefinition def : defs) {
-      final ObjectNode properties = f.objectNode();
-      final ArrayNode required = f.arrayNode();
+      final ObjectNode properties = nodeFactory.objectNode();
+      final ArrayNode required = nodeFactory.arrayNode();
 
       for (final ToolParameter param : def.parameters()) {
-        final ObjectNode schema = f.objectNode().put("type", "string");
-        if (param.description() != null && !param.description().isBlank())
+        final ObjectNode schema = nodeFactory.objectNode().put("type", "string");
+        if (param.description() != null && !param.description().isBlank()) {
           schema.put("description", param.description());
+        }
         properties.set(param.name(), schema);
         required.add(param.name());
       }
 
-      final ObjectNode inputSchema = f.objectNode().put("type", "object");
+      final ObjectNode inputSchema = nodeFactory.objectNode().put("type", "object");
       inputSchema.set("properties", properties);
       inputSchema.set("required", required);
 
       final ObjectNode tool =
-          f.objectNode().put("name", def.name()).put("description", def.description());
+          nodeFactory.objectNode().put("name", def.name()).put("description", def.description());
       tool.set("inputSchema", inputSchema);
       tools.add(tool);
     }
 
-    final ObjectNode result = f.objectNode();
+    final ObjectNode result = nodeFactory.objectNode();
     result.set("tools", tools);
     return result;
   }

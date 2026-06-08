@@ -1,6 +1,7 @@
 package com.lantz.mcpserver.service;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
@@ -67,9 +68,10 @@ class StdioMcpServerTest {
         server.handle(
             """
                 {"jsonrpc":"2.0","id":42,"method":"initialize","params":{}}""");
-    assertThat(resp).contains("\"jsonrpc\":\"2.0\"");
-    assertThat(resp).contains("\"id\":42");
-    assertThat(resp).contains("\"result\"");
+    assertAll(
+        () -> assertThat(resp).contains("\"jsonrpc\":\"2.0\""),
+        () -> assertThat(resp).contains("\"id\":42"),
+        () -> assertThat(resp).contains("\"result\""));
   }
 
   // ── ping ──────────────────────────────────────────────────────────────────
@@ -115,8 +117,9 @@ class StdioMcpServerTest {
         server.handle(
             """
                 {"jsonrpc":"2.0","id":1,"method":"tools/list"}""");
-    assertThat(resp).contains("\"name\":\"t\"");
-    verify(toolProvider).getToolInfo();
+    assertAll(
+        () -> assertThat(resp).contains("\"name\":\"t\""),
+        () -> verify(toolProvider).getToolInfo());
   }
 
   // ── tools/call — success ──────────────────────────────────────────────────
@@ -131,8 +134,9 @@ class StdioMcpServerTest {
             """
                 {"jsonrpc":"2.0","id":1,"method":"tools/call",
                  "params":{"name":"my_tool","arguments":{"x":"y"}}}""");
-    assertThat(resp).contains("\"isError\":false");
-    assertThat(resp).contains("result!");
+    assertAll(
+        () -> assertThat(resp).contains("\"isError\":false"),
+        () -> assertThat(resp).contains("result!"));
   }
 
   @Test
@@ -164,8 +168,9 @@ class StdioMcpServerTest {
             """
                 {"jsonrpc":"2.0","id":1,"method":"tools/call",
                  "params":{"name":"bad","arguments":{}}}""");
-    assertThat(resp).contains("\"isError\":true");
-    assertThat(resp).contains("boom");
+    assertAll(
+        () -> assertThat(resp).contains("\"isError\":true"),
+        () -> assertThat(resp).contains("boom"));
   }
 
   // ── unknown method → error ────────────────────────────────────────────────
@@ -176,8 +181,9 @@ class StdioMcpServerTest {
         server.handle(
             """
                 {"jsonrpc":"2.0","id":1,"method":"no_such_method"}""");
-    assertThat(resp).contains("-32601");
-    assertThat(resp).contains("no_such_method");
+    assertAll(
+        () -> assertThat(resp).contains("-32601"),
+        () -> assertThat(resp).contains("no_such_method"));
   }
 
   @Test
@@ -186,8 +192,9 @@ class StdioMcpServerTest {
         server.handle(
             """
                 {"jsonrpc":"2.0","id":"x","method":"bad"}""");
-    assertThat(resp).contains("\"error\"");
-    assertThat(resp).doesNotContain("\"result\"");
+    assertAll(
+        () -> assertThat(resp).contains("\"error\""),
+        () -> assertThat(resp).doesNotContain("\"result\""));
   }
 
   // ── malformed JSON ────────────────────────────────────────────────────────
@@ -221,11 +228,13 @@ class StdioMcpServerTest {
   // ── run() method via stdin simulation ─────────────────────────────────────
 
   @Test
-  void run_processesInputAndWritesToOutput() throws Exception {
+  void run_processesInputAndWritesToOutput() {
     // Provide two messages via a piped input stream
     String input =
-        "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n"
-            + "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"ping\"}\n";
+        """
+                    {"jsonrpc":"2.0","id":1,"method":"ping"}
+                    {"jsonrpc":"2.0","id":2,"method":"ping"}
+                    """;
 
     java.io.InputStream originalIn = System.in;
     java.io.PrintStream originalOut = System.out;
@@ -237,8 +246,9 @@ class StdioMcpServerTest {
       server.run(); // returns when stdin is exhausted
 
       String output = baos.toString();
-      assertThat(output).contains("\"id\":1");
-      assertThat(output).contains("\"id\":2");
+      assertAll(
+          () -> assertThat(output).contains("\"id\":1"),
+          () -> assertThat(output).contains("\"id\":2"));
     } finally {
       System.setIn(originalIn);
       System.setOut(originalOut);
@@ -246,7 +256,7 @@ class StdioMcpServerTest {
   }
 
   @Test
-  void run_skipsBlankLines() throws Exception {
+  void run_skipsBlankLines() {
     String input = "\n\n{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n\n";
     java.io.InputStream originalIn = System.in;
     java.io.PrintStream originalOut = System.out;
@@ -263,7 +273,7 @@ class StdioMcpServerTest {
   }
 
   @Test
-  void run_nullResponseNotWrittenToOutput() throws Exception {
+  void run_nullResponseNotWrittenToOutput() {
     // Notifications (no id) → handle() returns null → the out.println branch is NOT taken
     String input = "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n";
     java.io.InputStream originalIn = System.in;
@@ -282,7 +292,7 @@ class StdioMcpServerTest {
   }
 
   @Test
-  void run_catchesIOExceptionFromBrokenInputStream() throws Exception {
+  void run_catchesIOExceptionFromBrokenInputStream() {
     java.io.InputStream originalIn = System.in;
     java.io.PrintStream originalOut = System.out;
     try {
@@ -329,7 +339,8 @@ class StdioMcpServerTest {
     StdioMcpServer real = new StdioMcpServer(() -> List.of(tool));
 
     String resp = real.handle("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
-    assertThat(resp).contains("\"name\":\"echo\"");
-    assertThat(resp).contains("\"text\"");
+    assertAll(
+        () -> assertThat(resp).contains("\"name\":\"echo\""),
+        () -> assertThat(resp).contains("\"text\""));
   }
 }

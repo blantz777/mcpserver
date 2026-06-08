@@ -74,11 +74,14 @@ public class McpController {
     final boolean wantsSse =
         "tools/call".equals(method) && accept != null && accept.contains("text/event-stream");
 
+    final Object result;
     if (wantsSse) {
       service.handleToolsCallSse(body, sessionId, httpResp);
-      return null;
+      result = null;
+    } else {
+      result = service.handleJsonRpc(body, sessionId);
     }
-    return service.handleJsonRpc(body, sessionId);
+    return result;
   }
 
   /**
