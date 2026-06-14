@@ -140,6 +140,7 @@ Each tool is fully self-contained in a `ToolDefinition`:
 | `name()` | MCP tool identifier (e.g. `"generate_image"`) |
 | `description()` | LLM-readable description of *when* to call the tool |
 | `parameters()` | Ordered list of `Parameter(name, description)` for the MCP `inputSchema` |
+| `needsNarration()` | `true` if the result should be narrated by an LLM; `false` to return verbatim |
 | `hasTool(String prompt)` | Returns `true` if the prompt warrants calling this tool |
 | `executeTool(JsonNode args, String memoryKey)` | Executes the tool; returns MCP content blocks |
 
@@ -158,6 +159,8 @@ ToolDefinition.of(
         // ... do work ...
         return buildTextContent("Result: " + value);
     }
+    // optional 6th arg: needsNarration (boolean, default false)
+    // pass true if the result is structured data that should be narrated by an LLM
 )
 ```
 
