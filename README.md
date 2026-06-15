@@ -21,8 +21,10 @@ dispatch, `prompts/list` slash commands, session ID management, and graceful err
 is handled by the framework. Your code defines *what* the tools do; the framework handles *how*
 they are advertised and invoked.
 
-**Two dependencies.** `spring-webmvc` is provided by your app. `jackson-databind` is the only
-addition the library brings.
+**Light footprint.** Spring (`spring-webmvc`, `spring-boot`) and SLF4J are `compileOnly` —
+provided by your app at runtime. The library itself brings two `api` dependencies transitively:
+`jackson-databind` and `com.lantz:mcpclient` (the latter supplies the shared `ToolDefinition` /
+`ToolParameter` / `ToolExecutor` types).
 
 ---
 
@@ -38,7 +40,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.lantz:mcpserver:1.2.0'
+    implementation 'com.lantz:mcpserver:1.6.0'
 }
 ```
 
@@ -47,7 +49,7 @@ dependencies {
 <dependency>
     <groupId>com.lantz</groupId>
     <artifactId>mcpserver</artifactId>
-    <version>1.2.0</version>
+    <version>1.6.0</version>
 </dependency>
 ```
 
@@ -97,12 +99,12 @@ mcp.server.http=true
 ```
 
 `McpAutoConfiguration` reads this property and registers the correct bean automatically — no
-explicit `@Bean` registration needed. If your app's base package doesn't cover `com.lantz.mcp`,
-add a scan entry:
+explicit `@Bean` registration needed. If your app's base package doesn't cover
+`com.lantz.mcpserver`, add a scan entry:
 
 ```java
 @SpringBootApplication
-@ComponentScan({"com.example.myapp", "com.lantz.mcp"})
+@ComponentScan({"com.example.myapp", "com.lantz.mcpserver"})
 public class MyApplication {
     public static void main(String[] args) {
         SpringApplication.run(MyApplication.class, args);
@@ -110,7 +112,7 @@ public class MyApplication {
 }
 ```
 
-`com.lantz.mcp` covers all subpackages (`config`, `controller`, `pojo`, `service`) so one entry
+`com.lantz.mcpserver` covers all subpackages (`config`, `controller`, `service`) so one entry
 is sufficient.
 
 ### 3. Configure Claude Code (or any MCP client)
@@ -131,7 +133,7 @@ Add to `~/.claude/settings.json`:
 
 ## Core concepts
 
-### `ToolDefinition` — `com.lantz.mcp.pojo`
+### `ToolDefinition` — `com.lantz.mcpserver.pojo` (provided by the mcpclient dependency)
 
 Each tool is fully self-contained in a `ToolDefinition`:
 
@@ -139,7 +141,7 @@ Each tool is fully self-contained in a `ToolDefinition`:
 |--------|---------|
 | `name()` | MCP tool identifier (e.g. `"generate_image"`) |
 | `description()` | LLM-readable description of *when* to call the tool |
-| `parameters()` | Ordered list of `Parameter(name, description)` for the MCP `inputSchema` |
+| `parameters()` | Ordered list of `ToolParameter(name, description)` for the MCP `inputSchema` |
 | `needsNarration()` | `true` if the result should be narrated by an LLM; `false` to return verbatim |
 | `hasTool(String prompt)` | Returns `true` if the prompt warrants calling this tool |
 | `executeTool(JsonNode args, String memoryKey)` | Executes the tool; returns MCP content blocks |
@@ -164,7 +166,7 @@ ToolDefinition.of(
 )
 ```
 
-### `McpToolProvider` — `com.lantz.mcp.config`
+### `McpToolProvider` — `com.lantz.mcpserver.config`
 
 Implement only `toolDefinitions()`. The interface provides everything else:
 
@@ -173,11 +175,15 @@ toolDefinitions()              ← implement this (required)
 mcpServerName()                ← override for a custom server identity (optional, default: "mcp-server")
 mcpServerVersion()             ← override for a custom server version  (optional, default: "1.0.0")
     │
+    ├── onToolCallProgress(sink)   no-op by default; override to stream notifications/progress over SSE
     ├── findMcpTool(prompt)        iterates list, returns first matching tool name (or null)
     ├── dispatchToolCall(...)      finds by name (case-insensitive), calls executeTool()
     ├── getToolInfo()              builds MCP tools/list catalog JSON; cached per class
-    └── buildInitializeResult(body) builds the initialize response ObjectNode;
-                                    called by both McpController and StdioMcpServer
+    ├── buildInitializeResult(body) builds the initialize response ObjectNode;
+    │                               called by both McpController and StdioMcpServer
+    ├── getPromptInfo()            builds the prompts/list response (one prompt per tool)
+    ├── getPrompt(name, args)      builds the prompts/get response
+    └── buildPromptMessage(tool, args) produces the slash-command message text
 ```
 
 `mcpServerName()` and `mcpServerVersion()` appear in the MCP `initialize` response under
@@ -188,12 +194,12 @@ mcpServerVersion()             ← override for a custom server version  (option
 @Override public String mcpServerVersion() { return "2.1.0"; }
 ```
 
-### `McpController` — `com.lantz.mcp.controller`
+### `McpController` — `com.lantz.mcpserver.controller`
 
 A thin `@RestController @RequestMapping("/mcp")` with two responsibilities: accepting
 `POST /mcp` and returning 405 for `GET /mcp`. All JSON-RPC logic is in `McpService`.
 
-### `McpService` — `com.lantz.mcp.service`
+### `McpService` — `com.lantz.mcpserver.service`
 
 Handles all MCP JSON-RPC dispatch:
 
@@ -354,8 +360,13 @@ The catalog is cached per `McpToolProvider` implementation class. Clear
 The server implements the **Streamable HTTP** transport from the MCP spec version `2024-11-05`:
 
 - All client messages are `POST /mcp` with `Content-Type: application/json`
-- The server responds synchronously (no SSE subsidiary channel)
-- `GET /mcp → 405` signals to clients to use request/response-only mode
+- Most methods get a synchronous JSON response. For `tools/call`, when the client sends
+  `Accept: text/event-stream` the response is an SSE stream on that same POST — periodic
+  keepalive comments hold the connection open while the tool runs, optional
+  `notifications/progress` events report progress, and a final `data:` event carries the
+  JSON-RPC result
+- `GET /mcp → 405` signals there is no persistent SSE *subsidiary* channel (the SSE for a tool
+  call rides on the POST itself)
 - Each `initialize` response includes a `Mcp-Session-Id` header; pass it back on subsequent requests to enable session-scoped memory in `dispatchToolCall`'s `memoryKey` parameter
 
 ---
@@ -363,7 +374,7 @@ The server implements the **Streamable HTTP** transport from the MCP spec versio
 ## Building from source
 
 ```bash
-./gradlew build                  # compile + test + coverage check (≥95%)
+./gradlew build                  # compile + test + coverage check (LINE & BRANCH ≥ 0.95)
 ./gradlew publishToMavenLocal    # install to ~/.m2/repository
 ./gradlew jacocoTestReport       # HTML coverage report → build/reports/jacoco/
 ```

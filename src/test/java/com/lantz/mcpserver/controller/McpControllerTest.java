@@ -151,6 +151,28 @@ class McpControllerTest {
         () -> verify(service, never()).handleToolsCallSse(any(), any(), any()));
   }
 
+  @Test
+  void post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc() {
+    // tools/call with a present-but-non-SSE Accept header exercises the
+    // accept.contains("text/event-stream") == false branch (vs the absent-header / null branch).
+    ObjectNode response = F.objectNode().put("jsonrpc", "2.0");
+    when(service.handleJsonRpc(any(), isNull())).thenReturn(ResponseEntity.ok(response));
+
+    assertAll(
+        () ->
+            mockMvc
+                .perform(
+                    post("/mcp")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .accept(MediaType.APPLICATION_JSON)
+                        .content(
+                            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                                + "\"params\":{\"name\":\"t\",\"arguments\":{}}}"))
+                .andExpect(status().isOk()),
+        () -> verify(service).handleJsonRpc(any(), isNull()),
+        () -> verify(service, never()).handleToolsCallSse(any(), any(), any()));
+  }
+
   // ── Constructor ───────────────────────────────────────────────────────────
 
   @Test

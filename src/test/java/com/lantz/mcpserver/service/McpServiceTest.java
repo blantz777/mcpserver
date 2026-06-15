@@ -360,6 +360,37 @@ class McpServiceTest {
   }
 
   @Test
+  void handleToolsCallSse_usesClientSuppliedProgressToken() throws Exception {
+    // A present, non-null _meta.progressToken exercises the non-missing / non-null / asText()
+    // branch of progress-token resolution (default tests omit it, taking the random-UUID path).
+    java.util.function.Consumer<String>[] capturedSink = new java.util.function.Consumer[1];
+    when(toolProvider.dispatchToolCall(anyString(), any(), anyString()))
+        .thenAnswer(
+            inv -> {
+              if (capturedSink[0] != null) capturedSink[0].accept("working");
+              return F.arrayNode();
+            });
+    doAnswer(
+            inv -> {
+              capturedSink[0] = inv.getArgument(0);
+              return null;
+            })
+        .when(toolProvider)
+        .onToolCallProgress(any());
+
+    MockHttpServletResponse resp = mockResp();
+    service.handleToolsCallSse(
+        OM.readTree(
+            "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\","
+                + "\"params\":{\"name\":\"t\",\"arguments\":{},"
+                + "\"_meta\":{\"progressToken\":\"tok-xyz\"}}}"),
+        "s",
+        resp);
+
+    assertThat(sseBody(resp)).contains("\"progressToken\":\"tok-xyz\"");
+  }
+
+  @Test
   void handleToolsCallSse_withNullSession_generatesMemoryKey() throws Exception {
     when(toolProvider.dispatchToolCall(anyString(), any(), anyString())).thenReturn(F.arrayNode());
 
