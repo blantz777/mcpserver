@@ -204,7 +204,7 @@ public interface McpToolProvider {
                 .objectNode()
                 .put("name", param.name())
                 .put("description", param.description())
-                .put("required", true);
+                .put("required", !param.optional());
         args.add(arg);
       }
       prompts.add(prompt);
@@ -289,7 +289,7 @@ public interface McpToolProvider {
           schema.put("description", param.description());
         }
         properties.set(param.name(), schema);
-        required.add(param.name());
+        if (!param.optional()) required.add(param.name());
       }
 
       final ObjectNode inputSchema = nodeFactory.objectNode().put("type", "object");

@@ -207,6 +207,26 @@ class McpToolProviderTest {
   }
 
   @Test
+  void getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties() {
+    var withOptional =
+        ToolDefinition.of(
+            "t",
+            "d",
+            List.of(
+                new ToolParameter("name", "required one"),
+                new ToolParameter("nickname", "optional one", true)),
+            p -> false,
+            (a, k) -> null);
+    McpToolProvider p = () -> List.of(withOptional);
+    var schema = p.getToolInfo().path("tools").get(0).path("inputSchema");
+    var required = schema.path("required");
+    assertAll(
+        () -> assertThat(schema.path("properties").has("nickname")).isTrue(),
+        () -> assertThat(required.size()).isEqualTo(1),
+        () -> assertThat(required.get(0).asText()).isEqualTo("name"));
+  }
+
+  @Test
   void getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties() {
     var noParams = ToolDefinition.of("no_params", "desc", List.of(), p -> false, (a, k) -> null);
     McpToolProvider p = () -> List.of(noParams);
@@ -325,6 +345,20 @@ class McpToolProviderTest {
         () -> assertThat(arg.path("name").asText()).isEqualTo("prompt"),
         () -> assertThat(arg.path("description").asText()).isEqualTo("Image description."),
         () -> assertThat(arg.path("required").asBoolean()).isTrue());
+  }
+
+  @Test
+  void getPromptInfo_promptArgumentReflectsOptionalParameter() {
+    var withOptional =
+        ToolDefinition.of(
+            "greet",
+            "Greets someone.",
+            List.of(new ToolParameter("name", "who to greet", true)),
+            p -> false,
+            (a, k) -> null);
+    McpToolProvider p = () -> List.of(withOptional);
+    var arg = p.getPromptInfo().path("prompts").get(0).path("arguments").get(0);
+    assertThat(arg.path("required").asBoolean()).isFalse();
   }
 
   @Test
