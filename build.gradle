@@ -55,9 +55,9 @@ group = 'com.lantz'
 version = '1.6.0'
 
 java {
-    toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
-    }
+//    toolchain {
+//        languageVersion = JavaLanguageVersion.of(21)
+//    }
     // Target Java 21 bytecode so the library is usable by any Java 21+ project.
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
