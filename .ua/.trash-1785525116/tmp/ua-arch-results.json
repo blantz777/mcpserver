@@ -1,0 +1,263 @@
+{
+  "scriptCompleted": true,
+  "commonPrefix": "",
+  "directoryGroups": {
+    "src": [
+      "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+      "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+      "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+      "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+      "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+      "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+      "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+      "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+      "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java"
+    ],
+    "root": [
+      "document:CLAUDE.md",
+      "document:README.md",
+      "config:build.gradle",
+      "file:gradlew.bat",
+      "config:pmd-ruleset.xml",
+      "config:settings.gradle",
+      "file:gradlew"
+    ],
+    ".ua": [
+      "config:.ua/.understandignore"
+    ],
+    "documentation": [
+      "document:documentation/mcpserver-intro.pptx"
+    ],
+    "gradle": [
+      "service:gradle/wrapper/gradle-wrapper.jar",
+      "config:gradle/wrapper/gradle-wrapper.properties"
+    ]
+  },
+  "nodeTypeGroups": {
+    "file": [
+      "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+      "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+      "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+      "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+      "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+      "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+      "file:gradlew.bat",
+      "file:gradlew",
+      "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+      "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java"
+    ],
+    "document": [
+      "document:CLAUDE.md",
+      "document:README.md",
+      "document:documentation/mcpserver-intro.pptx"
+    ],
+    "config": [
+      "config:build.gradle",
+      "config:pmd-ruleset.xml",
+      "config:settings.gradle",
+      "config:.ua/.understandignore",
+      "config:gradle/wrapper/gradle-wrapper.properties",
+      "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+    ],
+    "service": [
+      "service:gradle/wrapper/gradle-wrapper.jar"
+    ]
+  },
+  "crossCategoryEdges": [
+    {
+      "fromType": "document",
+      "toType": "file",
+      "edgeType": "documents",
+      "count": 8
+    },
+    {
+      "fromType": "config",
+      "toType": "class",
+      "edgeType": "configures",
+      "count": 1
+    },
+    {
+      "fromType": "service",
+      "toType": "file",
+      "edgeType": "depends_on",
+      "count": 1
+    },
+    {
+      "fromType": "file",
+      "toType": "config",
+      "edgeType": "configures",
+      "count": 1
+    }
+  ],
+  "interGroupImports": [],
+  "intraGroupDensity": {
+    "src": {
+      "internalEdges": 13,
+      "totalEdges": 13,
+      "density": 1
+    },
+    "root": {
+      "internalEdges": 0,
+      "totalEdges": 0,
+      "density": 0
+    },
+    ".ua": {
+      "internalEdges": 0,
+      "totalEdges": 0,
+      "density": 0
+    },
+    "documentation": {
+      "internalEdges": 0,
+      "totalEdges": 0,
+      "density": 0
+    },
+    "gradle": {
+      "internalEdges": 0,
+      "totalEdges": 0,
+      "density": 0
+    }
+  },
+  "patternMatches": {
+    "documentation": "documentation"
+  },
+  "fileLevelFlags": {
+    "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java": [
+      "java-main"
+    ],
+    "file:src/main/java/com/lantz/mcpserver/controller/McpController.java": [
+      "java-main"
+    ],
+    "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java": [
+      "java-main"
+    ],
+    "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java": [
+      "test",
+      "java-test"
+    ],
+    "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java": [
+      "java-main"
+    ],
+    "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java": [
+      "test",
+      "java-test"
+    ],
+    "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java": [
+      "test",
+      "java-test"
+    ],
+    "document:CLAUDE.md": [
+      "documentation"
+    ],
+    "document:README.md": [
+      "documentation"
+    ],
+    "config:build.gradle": [
+      "config"
+    ],
+    "file:src/main/java/com/lantz/mcpserver/service/McpService.java": [
+      "java-main"
+    ],
+    "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java": [
+      "test",
+      "java-test"
+    ],
+    "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java": [
+      "test",
+      "java-test"
+    ]
+  },
+  "deploymentTopology": {
+    "hasDockerfile": false,
+    "hasCompose": false,
+    "hasK8s": false,
+    "hasTerraform": false,
+    "hasCI": false,
+    "infraFiles": []
+  },
+  "dataPipeline": {
+    "schemaFiles": [],
+    "migrationFiles": [],
+    "dataModelFiles": [],
+    "apiHandlerFiles": []
+  },
+  "docCoverage": {
+    "groupsWithDocs": 1,
+    "totalGroups": 5,
+    "coverageRatio": 0.2,
+    "undocumentedGroups": [
+      "src",
+      "root",
+      ".ua",
+      "gradle"
+    ]
+  },
+  "dependencyDirection": [],
+  "fileStats": {
+    "totalFileNodes": 22,
+    "filesPerGroup": {
+      "src": 11,
+      "root": 7,
+      ".ua": 1,
+      "documentation": 1,
+      "gradle": 2
+    },
+    "nodeTypeCounts": {
+      "file": 12,
+      "document": 3,
+      "config": 6,
+      "service": 1
+    }
+  },
+  "fileFanIn": {
+    "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java": 1,
+    "file:src/main/java/com/lantz/mcpserver/controller/McpController.java": 2,
+    "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java": 2,
+    "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java": 0,
+    "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java": 4,
+    "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java": 0,
+    "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java": 0,
+    "document:CLAUDE.md": 0,
+    "document:README.md": 0,
+    "config:build.gradle": 0,
+    "file:gradlew.bat": 0,
+    "config:pmd-ruleset.xml": 0,
+    "config:settings.gradle": 0,
+    "config:.ua/.understandignore": 0,
+    "document:documentation/mcpserver-intro.pptx": 0,
+    "service:gradle/wrapper/gradle-wrapper.jar": 0,
+    "config:gradle/wrapper/gradle-wrapper.properties": 0,
+    "file:gradlew": 0,
+    "file:src/main/java/com/lantz/mcpserver/service/McpService.java": 4,
+    "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports": 0,
+    "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java": 0,
+    "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java": 0
+  },
+  "fileFanOut": {
+    "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java": 3,
+    "file:src/main/java/com/lantz/mcpserver/controller/McpController.java": 1,
+    "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java": 2,
+    "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java": 3,
+    "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java": 0,
+    "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java": 1,
+    "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java": 1,
+    "document:CLAUDE.md": 0,
+    "document:README.md": 0,
+    "config:build.gradle": 0,
+    "file:gradlew.bat": 0,
+    "config:pmd-ruleset.xml": 0,
+    "config:settings.gradle": 0,
+    "config:.ua/.understandignore": 0,
+    "document:documentation/mcpserver-intro.pptx": 0,
+    "service:gradle/wrapper/gradle-wrapper.jar": 0,
+    "config:gradle/wrapper/gradle-wrapper.properties": 0,
+    "file:gradlew": 0,
+    "file:src/main/java/com/lantz/mcpserver/service/McpService.java": 1,
+    "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports": 0,
+    "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java": 0,
+    "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java": 1
+  }
+}

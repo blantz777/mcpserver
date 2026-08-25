@@ -378,3 +378,18 @@ The server implements the **Streamable HTTP** transport from the MCP spec versio
 ./gradlew publishToMavenLocal    # install to ~/.m2/repository
 ./gradlew jacocoTestReport       # HTML coverage report → build/reports/jacoco/
 ```
+
+---
+
+## Exploring the codebase
+
+This project has an [Understand Anything](https://github.com/Egonex-AI/Understand-Anything)
+knowledge graph checked into `.ua/`, mapping its architecture, layers, and a guided tour of the
+source. To browse it, run:
+
+```bash
+npx https://github.com/Egonex-AI/Understand-Anything/releases/latest/download/understand-anything-viewer.tgz /path/to/mcpserver
+```
+
+This starts a local dashboard server and prints a one-time tokenized URL to open in your
+browser (the token is generated fresh per run, so there's no fixed link to bookmark here).

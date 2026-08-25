@@ -1,0 +1,4284 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 3,
+  "filesSkipped": [
+    ".ua/.understandignore",
+    "documentation/mcpserver-intro.pptx",
+    "gradle/wrapper/gradle-wrapper.jar",
+    "gradle/wrapper/gradle-wrapper.properties",
+    "gradlew",
+    "src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+  ],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 3,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 3,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "results": [
+    {
+      "path": "src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "language": "java",
+      "fileCategory": "code",
+      "totalLines": 304,
+      "nonEmptyLines": 271,
+      "functions": [
+        {
+          "name": "McpService",
+          "startLine": 66,
+          "endLine": 68,
+          "params": [
+            "tools"
+          ]
+        },
+        {
+          "name": "handleJsonRpc",
+          "startLine": 82,
+          "endLine": 105,
+          "params": [
+            "body",
+            "sessionId"
+          ]
+        },
+        {
+          "name": "handleToolsCallSse",
+          "startLine": 124,
+          "endLine": 176,
+          "params": [
+            "body",
+            "sessionId",
+            "httpResp"
+          ]
+        },
+        {
+          "name": "sendProgress",
+          "startLine": 182,
+          "endLine": 202,
+          "params": [
+            "writer",
+            "writeLock",
+            "progressToken",
+            "message"
+          ]
+        },
+        {
+          "name": "handleInitialize",
+          "startLine": 206,
+          "endLine": 219,
+          "params": [
+            "idNode",
+            "body"
+          ]
+        },
+        {
+          "name": "handlePromptsGet",
+          "startLine": 221,
+          "endLine": 234,
+          "params": [
+            "idNode",
+            "body"
+          ]
+        },
+        {
+          "name": "handleToolsCall",
+          "startLine": 236,
+          "endLine": 239,
+          "params": [
+            "idNode",
+            "body",
+            "sessionId"
+          ]
+        },
+        {
+          "name": "executeToolCall",
+          "startLine": 245,
+          "endLine": 277,
+          "params": [
+            "params",
+            "sessionId"
+          ]
+        },
+        {
+          "name": "success",
+          "startLine": 281,
+          "endLine": 283,
+          "params": [
+            "idNode",
+            "result"
+          ]
+        },
+        {
+          "name": "jsonRpcResult",
+          "startLine": 285,
+          "endLine": 291,
+          "params": [
+            "idNode",
+            "result"
+          ]
+        },
+        {
+          "name": "jsonRpcError",
+          "startLine": 293,
+          "endLine": 303,
+          "params": [
+            "idNode",
+            "code",
+            "message"
+          ]
+        }
+      ],
+      "classes": [
+        {
+          "name": "McpService",
+          "startLine": 42,
+          "endLine": 304,
+          "methods": [
+            "McpService",
+            "handleJsonRpc",
+            "handleToolsCallSse",
+            "sendProgress",
+            "handleInitialize",
+            "handlePromptsGet",
+            "handleToolsCall",
+            "executeToolCall",
+            "success",
+            "jsonRpcResult",
+            "jsonRpcError"
+          ],
+          "properties": [
+            "log",
+            "KEEPALIVE_SECS",
+            "KEEPALIVE_SCHEDULER",
+            "tools",
+            "mapper"
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "name": "McpService",
+          "line": 66,
+          "isDefault": false
+        },
+        {
+          "name": "handleJsonRpc",
+          "line": 82,
+          "isDefault": false
+        },
+        {
+          "name": "handleToolsCallSse",
+          "line": 124,
+          "isDefault": false
+        },
+        {
+          "name": "McpService",
+          "line": 42,
+          "isDefault": false
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "handleJsonRpc",
+          "callee": "body.path(\"method\").asText",
+          "lineNumber": 83
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "body.path",
+          "lineNumber": 83
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "body.path",
+          "lineNumber": 84
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "log.debug",
+          "lineNumber": 86
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "idNode.isMissingNode",
+          "lineNumber": 90
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "idNode.isNull",
+          "lineNumber": 90
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "ResponseEntity.accepted().build",
+          "lineNumber": 91
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "ResponseEntity.accepted",
+          "lineNumber": 91
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "handleInitialize",
+          "lineNumber": 95
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "success",
+          "lineNumber": 96
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 96
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "success",
+          "lineNumber": 97
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "tools.getToolInfo",
+          "lineNumber": 97
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "handleToolsCall",
+          "lineNumber": 98
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "success",
+          "lineNumber": 99
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "tools.getPromptInfo",
+          "lineNumber": 99
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "handlePromptsGet",
+          "lineNumber": 100
+        },
+        {
+          "caller": "handleJsonRpc",
+          "callee": "jsonRpcError",
+          "lineNumber": 101
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "body.path",
+          "lineNumber": 127
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "body.path",
+          "lineNumber": 128
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "params.path(\"name\").asText",
+          "lineNumber": 129
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "params.path",
+          "lineNumber": 129
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "params.path(\"_meta\").path",
+          "lineNumber": 131
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "params.path",
+          "lineNumber": 131
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "tokenNode.isMissingNode",
+          "lineNumber": 133
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "tokenNode.isNull",
+          "lineNumber": 133
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "UUID.randomUUID().toString",
+          "lineNumber": 134
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "UUID.randomUUID",
+          "lineNumber": 134
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "tokenNode.asText",
+          "lineNumber": 135
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "log.info",
+          "lineNumber": 137
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "httpResp.setContentType",
+          "lineNumber": 139
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "httpResp.setCharacterEncoding",
+          "lineNumber": 140
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "httpResp.setHeader",
+          "lineNumber": 141
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "httpResp.setHeader",
+          "lineNumber": 142
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "httpResp.getWriter",
+          "lineNumber": 144
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "new Object",
+          "lineNumber": 145
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "writer.write",
+          "lineNumber": 149
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "writer.flush",
+          "lineNumber": 150
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "KEEPALIVE_SCHEDULER.scheduleAtFixedRate",
+          "lineNumber": 153
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "writer.write",
+          "lineNumber": 156
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "writer.flush",
+          "lineNumber": 157
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "tools.onToolCallProgress",
+          "lineNumber": 164
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "sendProgress",
+          "lineNumber": 164
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "executeToolCall",
+          "lineNumber": 166
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "jsonRpcResult",
+          "lineNumber": 167
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "writer.write",
+          "lineNumber": 169
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "mapper.writeValueAsString",
+          "lineNumber": 169
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "writer.flush",
+          "lineNumber": 170
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "tools.onToolCallProgress",
+          "lineNumber": 173
+        },
+        {
+          "caller": "handleToolsCallSse",
+          "callee": "ping.cancel",
+          "lineNumber": 174
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 188
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "params.put",
+          "lineNumber": 189
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "params.put",
+          "lineNumber": 190
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "params.put",
+          "lineNumber": 191
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 192
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "notification.put",
+          "lineNumber": 193
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "notification.put",
+          "lineNumber": 194
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "notification.set",
+          "lineNumber": 195
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "writer.write",
+          "lineNumber": 197
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "mapper.writeValueAsString",
+          "lineNumber": 197
+        },
+        {
+          "caller": "sendProgress",
+          "callee": "writer.flush",
+          "lineNumber": 198
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "body.path(\"params\").path(\"clientInfo\").path(\"name\").asText",
+          "lineNumber": 207
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "body.path(\"params\").path(\"clientInfo\").path",
+          "lineNumber": 207
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "body.path(\"params\").path",
+          "lineNumber": 207
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "body.path",
+          "lineNumber": 207
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "log.info",
+          "lineNumber": 208
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "body.path(\"params\").path(\"protocolVersion\").asText",
+          "lineNumber": 211
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "body.path(\"params\").path",
+          "lineNumber": 211
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "body.path",
+          "lineNumber": 211
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "new HttpHeaders",
+          "lineNumber": 213
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "headers.set",
+          "lineNumber": 214
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "UUID.randomUUID().toString",
+          "lineNumber": 214
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "UUID.randomUUID",
+          "lineNumber": 214
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "ResponseEntity.ok()\n        .headers(headers).body",
+          "lineNumber": 216
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "ResponseEntity.ok().headers",
+          "lineNumber": 216
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "ResponseEntity.ok",
+          "lineNumber": 216
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "jsonRpcResult",
+          "lineNumber": 218
+        },
+        {
+          "caller": "handleInitialize",
+          "callee": "tools.buildInitializeResult",
+          "lineNumber": 218
+        },
+        {
+          "caller": "handlePromptsGet",
+          "callee": "body.path",
+          "lineNumber": 222
+        },
+        {
+          "caller": "handlePromptsGet",
+          "callee": "params.path(\"name\").asText",
+          "lineNumber": 223
+        },
+        {
+          "caller": "handlePromptsGet",
+          "callee": "params.path",
+          "lineNumber": 223
+        },
+        {
+          "caller": "handlePromptsGet",
+          "callee": "params.path",
+          "lineNumber": 224
+        },
+        {
+          "caller": "handlePromptsGet",
+          "callee": "success",
+          "lineNumber": 229
+        },
+        {
+          "caller": "handlePromptsGet",
+          "callee": "tools.getPrompt",
+          "lineNumber": 229
+        },
+        {
+          "caller": "handlePromptsGet",
+          "callee": "jsonRpcError",
+          "lineNumber": 231
+        },
+        {
+          "caller": "handlePromptsGet",
+          "callee": "e.getMessage",
+          "lineNumber": 231
+        },
+        {
+          "caller": "handleToolsCall",
+          "callee": "success",
+          "lineNumber": 238
+        },
+        {
+          "caller": "handleToolsCall",
+          "callee": "executeToolCall",
+          "lineNumber": 238
+        },
+        {
+          "caller": "handleToolsCall",
+          "callee": "body.path",
+          "lineNumber": 238
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "params.path(\"name\").asText",
+          "lineNumber": 246
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "params.path",
+          "lineNumber": 246
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "params.path",
+          "lineNumber": 247
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "sessionId.isBlank",
+          "lineNumber": 249
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "UUID.randomUUID",
+          "lineNumber": 251
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "tools.dispatchToolCall",
+          "lineNumber": 256
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "log.error",
+          "lineNumber": 258
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "e.getMessage",
+          "lineNumber": 258
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "e.getMessage",
+          "lineNumber": 259
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "mapper\n                .createArrayNode().add",
+          "lineNumber": 265
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "mapper.createArrayNode",
+          "lineNumber": 265
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "mapper\n                        .createObjectNode()\n                        .put(\"type\", \"text\").put",
+          "lineNumber": 268
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "mapper\n                        .createObjectNode().put",
+          "lineNumber": 268
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 268
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 273
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "result.set",
+          "lineNumber": 274
+        },
+        {
+          "caller": "executeToolCall",
+          "callee": "result.put",
+          "lineNumber": 275
+        },
+        {
+          "caller": "success",
+          "callee": "ResponseEntity.ok",
+          "lineNumber": 282
+        },
+        {
+          "caller": "success",
+          "callee": "jsonRpcResult",
+          "lineNumber": 282
+        },
+        {
+          "caller": "jsonRpcResult",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 286
+        },
+        {
+          "caller": "jsonRpcResult",
+          "callee": "response.put",
+          "lineNumber": 287
+        },
+        {
+          "caller": "jsonRpcResult",
+          "callee": "response.set",
+          "lineNumber": 288
+        },
+        {
+          "caller": "jsonRpcResult",
+          "callee": "response.set",
+          "lineNumber": 289
+        },
+        {
+          "caller": "jsonRpcError",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 295
+        },
+        {
+          "caller": "jsonRpcError",
+          "callee": "error.put",
+          "lineNumber": 296
+        },
+        {
+          "caller": "jsonRpcError",
+          "callee": "error.put",
+          "lineNumber": 297
+        },
+        {
+          "caller": "jsonRpcError",
+          "callee": "mapper.createObjectNode",
+          "lineNumber": 298
+        },
+        {
+          "caller": "jsonRpcError",
+          "callee": "response.put",
+          "lineNumber": 299
+        },
+        {
+          "caller": "jsonRpcError",
+          "callee": "response.set",
+          "lineNumber": 300
+        },
+        {
+          "caller": "jsonRpcError",
+          "callee": "response.set",
+          "lineNumber": 301
+        },
+        {
+          "caller": "jsonRpcError",
+          "callee": "ResponseEntity.ok",
+          "lineNumber": 302
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 4,
+        "functionCount": 11,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+      "language": "java",
+      "fileCategory": "code",
+      "totalLines": 488,
+      "nonEmptyLines": 422,
+      "functions": [
+        {
+          "name": "setUp",
+          "startLine": 26,
+          "endLine": 47,
+          "params": []
+        },
+        {
+          "name": "clearCache",
+          "startLine": 49,
+          "endLine": 53,
+          "params": []
+        },
+        {
+          "name": "toolDefinitions_returnsConfiguredList",
+          "startLine": 57,
+          "endLine": 63,
+          "params": []
+        },
+        {
+          "name": "findMcpTool_returnsFirstMatchingToolName",
+          "startLine": 67,
+          "endLine": 70,
+          "params": []
+        },
+        {
+          "name": "findMcpTool_returnsSecondToolWhenFirstDoesNotMatch",
+          "startLine": 72,
+          "endLine": 75,
+          "params": []
+        },
+        {
+          "name": "findMcpTool_returnsNullWhenNoToolMatches",
+          "startLine": 77,
+          "endLine": 80,
+          "params": []
+        },
+        {
+          "name": "findMcpTool_returnsFirstMatchWhenMultipleCouldMatch",
+          "startLine": 82,
+          "endLine": 89,
+          "params": []
+        },
+        {
+          "name": "findMcpTool_returnsNullForEmptyToolList",
+          "startLine": 91,
+          "endLine": 95,
+          "params": []
+        },
+        {
+          "name": "findMcpTool_handlesNullPrompt",
+          "startLine": 97,
+          "endLine": 101,
+          "params": []
+        },
+        {
+          "name": "dispatchToolCall_dispatchesToCorrectToolByName",
+          "startLine": 105,
+          "endLine": 110,
+          "params": []
+        },
+        {
+          "name": "dispatchToolCall_passesMemoryKeyToExecutor",
+          "startLine": 112,
+          "endLine": 117,
+          "params": []
+        },
+        {
+          "name": "dispatchToolCall_isCaseInsensitive",
+          "startLine": 119,
+          "endLine": 124,
+          "params": []
+        },
+        {
+          "name": "dispatchToolCall_throwsForUnknownTool",
+          "startLine": 126,
+          "endLine": 131,
+          "params": []
+        },
+        {
+          "name": "dispatchToolCall_propagatesToolException",
+          "startLine": 133,
+          "endLine": 149,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_returnsObjectWithToolsArray",
+          "startLine": 153,
+          "endLine": 159,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_includesCorrectToolCount",
+          "startLine": 161,
+          "endLine": 164,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_toolsHaveCorrectNames",
+          "startLine": 166,
+          "endLine": 172,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_toolsHaveCorrectDescriptions",
+          "startLine": 174,
+          "endLine": 179,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_inputSchemaHasTypeObject",
+          "startLine": 181,
+          "endLine": 185,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_inputSchemaContainsParameters",
+          "startLine": 187,
+          "endLine": 198,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_requiredArrayContainsParameterNames",
+          "startLine": 200,
+          "endLine": 207,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "startLine": 209,
+          "endLine": 227,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "startLine": 229,
+          "endLine": 237,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "startLine": 239,
+          "endLine": 248,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "startLine": 250,
+          "endLine": 259,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_emptyToolList_returnsEmptyToolsArray",
+          "startLine": 261,
+          "endLine": 266,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_returnsSameInstanceOnSecondCall",
+          "startLine": 270,
+          "endLine": 275,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "startLine": 277,
+          "endLine": 291,
+          "params": []
+        },
+        {
+          "name": "toolCatalogCache_isPublicAndMutable",
+          "startLine": 293,
+          "endLine": 300,
+          "params": []
+        },
+        {
+          "name": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "startLine": 304,
+          "endLine": 321,
+          "params": []
+        },
+        {
+          "name": "getPromptInfo_returnsOnePromptPerTool",
+          "startLine": 325,
+          "endLine": 329,
+          "params": []
+        },
+        {
+          "name": "getPromptInfo_promptHasNameAndDescription",
+          "startLine": 331,
+          "endLine": 339,
+          "params": []
+        },
+        {
+          "name": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "startLine": 341,
+          "endLine": 348,
+          "params": []
+        },
+        {
+          "name": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "startLine": 350,
+          "endLine": 362,
+          "params": []
+        },
+        {
+          "name": "getPromptInfo_emptyToolList_returnsEmptyArray",
+          "startLine": 364,
+          "endLine": 368,
+          "params": []
+        },
+        {
+          "name": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "startLine": 370,
+          "endLine": 376,
+          "params": []
+        },
+        {
+          "name": "getPrompt_returnsDescriptionAndUserMessage",
+          "startLine": 380,
+          "endLine": 391,
+          "params": []
+        },
+        {
+          "name": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "startLine": 393,
+          "endLine": 405,
+          "params": []
+        },
+        {
+          "name": "getPrompt_caseInsensitiveNameLookup",
+          "startLine": 407,
+          "endLine": 411,
+          "params": []
+        },
+        {
+          "name": "getPrompt_unknownName_throwsIllegalArgumentException",
+          "startLine": 413,
+          "endLine": 418,
+          "params": []
+        },
+        {
+          "name": "getPrompt_missingArg_usesEmptyString",
+          "startLine": 420,
+          "endLine": 432,
+          "params": []
+        },
+        {
+          "name": "buildPromptMessage_defaultFormat_containsToolNameAndValue",
+          "startLine": 436,
+          "endLine": 441,
+          "params": []
+        },
+        {
+          "name": "buildPromptMessage_noParameters_returnsToolNameOnly",
+          "startLine": 443,
+          "endLine": 449,
+          "params": []
+        },
+        {
+          "name": "buildPromptMessage_canBeOverridden",
+          "startLine": 451,
+          "endLine": 468,
+          "params": []
+        },
+        {
+          "name": "buildInitializeResult_includesPromptsCapability",
+          "startLine": 472,
+          "endLine": 476,
+          "params": []
+        },
+        {
+          "name": "onToolCallProgress_defaultIsNoOp",
+          "startLine": 480,
+          "endLine": 487,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "McpToolProviderTest",
+          "startLine": 18,
+          "endLine": 488,
+          "methods": [
+            "setUp",
+            "clearCache",
+            "toolDefinitions_returnsConfiguredList",
+            "findMcpTool_returnsFirstMatchingToolName",
+            "findMcpTool_returnsSecondToolWhenFirstDoesNotMatch",
+            "findMcpTool_returnsNullWhenNoToolMatches",
+            "findMcpTool_returnsFirstMatchWhenMultipleCouldMatch",
+            "findMcpTool_returnsNullForEmptyToolList",
+            "findMcpTool_handlesNullPrompt",
+            "dispatchToolCall_dispatchesToCorrectToolByName",
+            "dispatchToolCall_passesMemoryKeyToExecutor",
+            "dispatchToolCall_isCaseInsensitive",
+            "dispatchToolCall_throwsForUnknownTool",
+            "dispatchToolCall_propagatesToolException",
+            "getToolInfo_returnsObjectWithToolsArray",
+            "getToolInfo_includesCorrectToolCount",
+            "getToolInfo_toolsHaveCorrectNames",
+            "getToolInfo_toolsHaveCorrectDescriptions",
+            "getToolInfo_inputSchemaHasTypeObject",
+            "getToolInfo_inputSchemaContainsParameters",
+            "getToolInfo_requiredArrayContainsParameterNames",
+            "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+            "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+            "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+            "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+            "getToolInfo_emptyToolList_returnsEmptyToolsArray",
+            "getToolInfo_returnsSameInstanceOnSecondCall",
+            "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+            "toolCatalogCache_isPublicAndMutable",
+            "getToolInfo_toolWithMultipleParameters_allIncluded",
+            "getPromptInfo_returnsOnePromptPerTool",
+            "getPromptInfo_promptHasNameAndDescription",
+            "getPromptInfo_promptArgumentMatchesToolParameter",
+            "getPromptInfo_promptArgumentReflectsOptionalParameter",
+            "getPromptInfo_emptyToolList_returnsEmptyArray",
+            "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+            "getPrompt_returnsDescriptionAndUserMessage",
+            "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+            "getPrompt_caseInsensitiveNameLookup",
+            "getPrompt_unknownName_throwsIllegalArgumentException",
+            "getPrompt_missingArg_usesEmptyString",
+            "buildPromptMessage_defaultFormat_containsToolNameAndValue",
+            "buildPromptMessage_noParameters_returnsToolNameOnly",
+            "buildPromptMessage_canBeOverridden",
+            "buildInitializeResult_includesPromptsCapability",
+            "onToolCallProgress_defaultIsNoOp"
+          ],
+          "properties": [
+            "F",
+            "imageTool",
+            "codeTool",
+            "provider"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setUp",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 29
+        },
+        {
+          "caller": "setUp",
+          "callee": "List.of",
+          "lineNumber": 32
+        },
+        {
+          "caller": "setUp",
+          "callee": "new ToolParameter",
+          "lineNumber": 32
+        },
+        {
+          "caller": "setUp",
+          "callee": "p.contains",
+          "lineNumber": 33
+        },
+        {
+          "caller": "setUp",
+          "callee": "F.arrayNode().add",
+          "lineNumber": 35
+        },
+        {
+          "caller": "setUp",
+          "callee": "F.arrayNode",
+          "lineNumber": 35
+        },
+        {
+          "caller": "setUp",
+          "callee": "F.objectNode().put(\"type\", \"text\").put",
+          "lineNumber": 35
+        },
+        {
+          "caller": "setUp",
+          "callee": "F.objectNode().put",
+          "lineNumber": 35
+        },
+        {
+          "caller": "setUp",
+          "callee": "F.objectNode",
+          "lineNumber": 35
+        },
+        {
+          "caller": "setUp",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 38
+        },
+        {
+          "caller": "setUp",
+          "callee": "List.of",
+          "lineNumber": 41
+        },
+        {
+          "caller": "setUp",
+          "callee": "new ToolParameter",
+          "lineNumber": 41
+        },
+        {
+          "caller": "setUp",
+          "callee": "p.contains",
+          "lineNumber": 42
+        },
+        {
+          "caller": "setUp",
+          "callee": "F.arrayNode().add",
+          "lineNumber": 44
+        },
+        {
+          "caller": "setUp",
+          "callee": "F.arrayNode",
+          "lineNumber": 44
+        },
+        {
+          "caller": "setUp",
+          "callee": "F.objectNode().put(\"type\", \"text\").put",
+          "lineNumber": 44
+        },
+        {
+          "caller": "setUp",
+          "callee": "F.objectNode().put",
+          "lineNumber": 44
+        },
+        {
+          "caller": "setUp",
+          "callee": "F.objectNode",
+          "lineNumber": 44
+        },
+        {
+          "caller": "setUp",
+          "callee": "List.of",
+          "lineNumber": 46
+        },
+        {
+          "caller": "clearCache",
+          "callee": "McpToolProvider.TOOL_CATALOG_CACHE.clear",
+          "lineNumber": 52
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "assertAll",
+          "lineNumber": 59
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "assertThat(provider.toolDefinitions()).hasSize",
+          "lineNumber": 60
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "assertThat",
+          "lineNumber": 60
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "provider.toolDefinitions",
+          "lineNumber": 60
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "assertThat(provider.toolDefinitions().getFirst().name()).isEqualTo",
+          "lineNumber": 61
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "assertThat",
+          "lineNumber": 61
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "provider.toolDefinitions().getFirst().name",
+          "lineNumber": 61
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "provider.toolDefinitions().getFirst",
+          "lineNumber": 61
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "provider.toolDefinitions",
+          "lineNumber": 61
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "assertThat(provider.toolDefinitions().get(1).name()).isEqualTo",
+          "lineNumber": 62
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "assertThat",
+          "lineNumber": 62
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "provider.toolDefinitions().get(1).name",
+          "lineNumber": 62
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "provider.toolDefinitions().get",
+          "lineNumber": 62
+        },
+        {
+          "caller": "toolDefinitions_returnsConfiguredList",
+          "callee": "provider.toolDefinitions",
+          "lineNumber": 62
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchingToolName",
+          "callee": "assertThat(provider.findMcpTool(\"create an image of sunset\")).isEqualTo",
+          "lineNumber": 69
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchingToolName",
+          "callee": "assertThat",
+          "lineNumber": 69
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchingToolName",
+          "callee": "provider.findMcpTool",
+          "lineNumber": 69
+        },
+        {
+          "caller": "findMcpTool_returnsSecondToolWhenFirstDoesNotMatch",
+          "callee": "assertThat(provider.findMcpTool(\"review this code\")).isEqualTo",
+          "lineNumber": 74
+        },
+        {
+          "caller": "findMcpTool_returnsSecondToolWhenFirstDoesNotMatch",
+          "callee": "assertThat",
+          "lineNumber": 74
+        },
+        {
+          "caller": "findMcpTool_returnsSecondToolWhenFirstDoesNotMatch",
+          "callee": "provider.findMcpTool",
+          "lineNumber": 74
+        },
+        {
+          "caller": "findMcpTool_returnsNullWhenNoToolMatches",
+          "callee": "assertThat(provider.findMcpTool(\"what is the weather today\")).isNull",
+          "lineNumber": 79
+        },
+        {
+          "caller": "findMcpTool_returnsNullWhenNoToolMatches",
+          "callee": "assertThat",
+          "lineNumber": 79
+        },
+        {
+          "caller": "findMcpTool_returnsNullWhenNoToolMatches",
+          "callee": "provider.findMcpTool",
+          "lineNumber": 79
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchWhenMultipleCouldMatch",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 85
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchWhenMultipleCouldMatch",
+          "callee": "List.of",
+          "lineNumber": 85
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchWhenMultipleCouldMatch",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 86
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchWhenMultipleCouldMatch",
+          "callee": "List.of",
+          "lineNumber": 86
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchWhenMultipleCouldMatch",
+          "callee": "List.of",
+          "lineNumber": 87
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchWhenMultipleCouldMatch",
+          "callee": "assertThat(multi.findMcpTool(\"anything\")).isEqualTo",
+          "lineNumber": 88
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchWhenMultipleCouldMatch",
+          "callee": "assertThat",
+          "lineNumber": 88
+        },
+        {
+          "caller": "findMcpTool_returnsFirstMatchWhenMultipleCouldMatch",
+          "callee": "multi.findMcpTool",
+          "lineNumber": 88
+        },
+        {
+          "caller": "findMcpTool_returnsNullForEmptyToolList",
+          "callee": "assertThat(empty.findMcpTool(\"create an image\")).isNull",
+          "lineNumber": 94
+        },
+        {
+          "caller": "findMcpTool_returnsNullForEmptyToolList",
+          "callee": "assertThat",
+          "lineNumber": 94
+        },
+        {
+          "caller": "findMcpTool_returnsNullForEmptyToolList",
+          "callee": "empty.findMcpTool",
+          "lineNumber": 94
+        },
+        {
+          "caller": "findMcpTool_handlesNullPrompt",
+          "callee": "assertThat(provider.findMcpTool(null)).isNull",
+          "lineNumber": 100
+        },
+        {
+          "caller": "findMcpTool_handlesNullPrompt",
+          "callee": "assertThat",
+          "lineNumber": 100
+        },
+        {
+          "caller": "findMcpTool_handlesNullPrompt",
+          "callee": "provider.findMcpTool",
+          "lineNumber": 100
+        },
+        {
+          "caller": "dispatchToolCall_dispatchesToCorrectToolByName",
+          "callee": "F.objectNode().put",
+          "lineNumber": 107
+        },
+        {
+          "caller": "dispatchToolCall_dispatchesToCorrectToolByName",
+          "callee": "F.objectNode",
+          "lineNumber": 107
+        },
+        {
+          "caller": "dispatchToolCall_dispatchesToCorrectToolByName",
+          "callee": "provider.dispatchToolCall",
+          "lineNumber": 108
+        },
+        {
+          "caller": "dispatchToolCall_dispatchesToCorrectToolByName",
+          "callee": "assertThat(result.get(0).path(\"text\").asText()).isEqualTo",
+          "lineNumber": 109
+        },
+        {
+          "caller": "dispatchToolCall_dispatchesToCorrectToolByName",
+          "callee": "assertThat",
+          "lineNumber": 109
+        },
+        {
+          "caller": "dispatchToolCall_dispatchesToCorrectToolByName",
+          "callee": "result.get(0).path(\"text\").asText",
+          "lineNumber": 109
+        },
+        {
+          "caller": "dispatchToolCall_dispatchesToCorrectToolByName",
+          "callee": "result.get(0).path",
+          "lineNumber": 109
+        },
+        {
+          "caller": "dispatchToolCall_dispatchesToCorrectToolByName",
+          "callee": "result.get",
+          "lineNumber": 109
+        },
+        {
+          "caller": "dispatchToolCall_passesMemoryKeyToExecutor",
+          "callee": "F.objectNode().put",
+          "lineNumber": 114
+        },
+        {
+          "caller": "dispatchToolCall_passesMemoryKeyToExecutor",
+          "callee": "F.objectNode",
+          "lineNumber": 114
+        },
+        {
+          "caller": "dispatchToolCall_passesMemoryKeyToExecutor",
+          "callee": "provider.dispatchToolCall",
+          "lineNumber": 115
+        },
+        {
+          "caller": "dispatchToolCall_passesMemoryKeyToExecutor",
+          "callee": "assertThat(result.get(0).path(\"text\").asText()).isEqualTo",
+          "lineNumber": 116
+        },
+        {
+          "caller": "dispatchToolCall_passesMemoryKeyToExecutor",
+          "callee": "assertThat",
+          "lineNumber": 116
+        },
+        {
+          "caller": "dispatchToolCall_passesMemoryKeyToExecutor",
+          "callee": "result.get(0).path(\"text\").asText",
+          "lineNumber": 116
+        },
+        {
+          "caller": "dispatchToolCall_passesMemoryKeyToExecutor",
+          "callee": "result.get(0).path",
+          "lineNumber": 116
+        },
+        {
+          "caller": "dispatchToolCall_passesMemoryKeyToExecutor",
+          "callee": "result.get",
+          "lineNumber": 116
+        },
+        {
+          "caller": "dispatchToolCall_isCaseInsensitive",
+          "callee": "F.objectNode",
+          "lineNumber": 121
+        },
+        {
+          "caller": "dispatchToolCall_isCaseInsensitive",
+          "callee": "provider.dispatchToolCall",
+          "lineNumber": 122
+        },
+        {
+          "caller": "dispatchToolCall_isCaseInsensitive",
+          "callee": "assertThat(result.get(0).path(\"text\").asText()).startsWith",
+          "lineNumber": 123
+        },
+        {
+          "caller": "dispatchToolCall_isCaseInsensitive",
+          "callee": "assertThat",
+          "lineNumber": 123
+        },
+        {
+          "caller": "dispatchToolCall_isCaseInsensitive",
+          "callee": "result.get(0).path(\"text\").asText",
+          "lineNumber": 123
+        },
+        {
+          "caller": "dispatchToolCall_isCaseInsensitive",
+          "callee": "result.get(0).path",
+          "lineNumber": 123
+        },
+        {
+          "caller": "dispatchToolCall_isCaseInsensitive",
+          "callee": "result.get",
+          "lineNumber": 123
+        },
+        {
+          "caller": "dispatchToolCall_throwsForUnknownTool",
+          "callee": "assertThatThrownBy(() -> provider.dispatchToolCall(\"nonexistent\", F.objectNode(), \"k\"))\n        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining",
+          "lineNumber": 128
+        },
+        {
+          "caller": "dispatchToolCall_throwsForUnknownTool",
+          "callee": "assertThatThrownBy(() -> provider.dispatchToolCall(\"nonexistent\", F.objectNode(), \"k\")).isInstanceOf",
+          "lineNumber": 128
+        },
+        {
+          "caller": "dispatchToolCall_throwsForUnknownTool",
+          "callee": "assertThatThrownBy",
+          "lineNumber": 128
+        },
+        {
+          "caller": "dispatchToolCall_throwsForUnknownTool",
+          "callee": "provider.dispatchToolCall",
+          "lineNumber": 128
+        },
+        {
+          "caller": "dispatchToolCall_throwsForUnknownTool",
+          "callee": "F.objectNode",
+          "lineNumber": 128
+        },
+        {
+          "caller": "dispatchToolCall_propagatesToolException",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 136
+        },
+        {
+          "caller": "dispatchToolCall_propagatesToolException",
+          "callee": "List.of",
+          "lineNumber": 139
+        },
+        {
+          "caller": "dispatchToolCall_propagatesToolException",
+          "callee": "new RuntimeException",
+          "lineNumber": 142
+        },
+        {
+          "caller": "dispatchToolCall_propagatesToolException",
+          "callee": "List.of",
+          "lineNumber": 144
+        },
+        {
+          "caller": "dispatchToolCall_propagatesToolException",
+          "callee": "assertThatThrownBy(() -> p.dispatchToolCall(\"bad_tool\", F.objectNode(), \"k\"))\n        .isInstanceOf(RuntimeException.class).hasMessage",
+          "lineNumber": 146
+        },
+        {
+          "caller": "dispatchToolCall_propagatesToolException",
+          "callee": "assertThatThrownBy(() -> p.dispatchToolCall(\"bad_tool\", F.objectNode(), \"k\")).isInstanceOf",
+          "lineNumber": 146
+        },
+        {
+          "caller": "dispatchToolCall_propagatesToolException",
+          "callee": "assertThatThrownBy",
+          "lineNumber": 146
+        },
+        {
+          "caller": "dispatchToolCall_propagatesToolException",
+          "callee": "p.dispatchToolCall",
+          "lineNumber": 146
+        },
+        {
+          "caller": "dispatchToolCall_propagatesToolException",
+          "callee": "F.objectNode",
+          "lineNumber": 146
+        },
+        {
+          "caller": "getToolInfo_returnsObjectWithToolsArray",
+          "callee": "provider.getToolInfo",
+          "lineNumber": 155
+        },
+        {
+          "caller": "getToolInfo_returnsObjectWithToolsArray",
+          "callee": "assertAll",
+          "lineNumber": 156
+        },
+        {
+          "caller": "getToolInfo_returnsObjectWithToolsArray",
+          "callee": "assertThat(info.has(\"tools\")).isTrue",
+          "lineNumber": 157
+        },
+        {
+          "caller": "getToolInfo_returnsObjectWithToolsArray",
+          "callee": "assertThat",
+          "lineNumber": 157
+        },
+        {
+          "caller": "getToolInfo_returnsObjectWithToolsArray",
+          "callee": "info.has",
+          "lineNumber": 157
+        },
+        {
+          "caller": "getToolInfo_returnsObjectWithToolsArray",
+          "callee": "assertThat(info.path(\"tools\").isArray()).isTrue",
+          "lineNumber": 158
+        },
+        {
+          "caller": "getToolInfo_returnsObjectWithToolsArray",
+          "callee": "assertThat",
+          "lineNumber": 158
+        },
+        {
+          "caller": "getToolInfo_returnsObjectWithToolsArray",
+          "callee": "info.path(\"tools\").isArray",
+          "lineNumber": 158
+        },
+        {
+          "caller": "getToolInfo_returnsObjectWithToolsArray",
+          "callee": "info.path",
+          "lineNumber": 158
+        },
+        {
+          "caller": "getToolInfo_includesCorrectToolCount",
+          "callee": "assertThat(provider.getToolInfo().path(\"tools\").size()).isEqualTo",
+          "lineNumber": 163
+        },
+        {
+          "caller": "getToolInfo_includesCorrectToolCount",
+          "callee": "assertThat",
+          "lineNumber": 163
+        },
+        {
+          "caller": "getToolInfo_includesCorrectToolCount",
+          "callee": "provider.getToolInfo().path(\"tools\").size",
+          "lineNumber": 163
+        },
+        {
+          "caller": "getToolInfo_includesCorrectToolCount",
+          "callee": "provider.getToolInfo().path",
+          "lineNumber": 163
+        },
+        {
+          "caller": "getToolInfo_includesCorrectToolCount",
+          "callee": "provider.getToolInfo",
+          "lineNumber": 163
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "provider.getToolInfo().path",
+          "lineNumber": 168
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "provider.getToolInfo",
+          "lineNumber": 168
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "assertAll",
+          "lineNumber": 169
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "assertThat(tools.get(0).path(\"name\").asText()).isEqualTo",
+          "lineNumber": 170
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "assertThat",
+          "lineNumber": 170
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "tools.get(0).path(\"name\").asText",
+          "lineNumber": 170
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "tools.get(0).path",
+          "lineNumber": 170
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "tools.get",
+          "lineNumber": 170
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "assertThat(tools.get(1).path(\"name\").asText()).isEqualTo",
+          "lineNumber": 171
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "assertThat",
+          "lineNumber": 171
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "tools.get(1).path(\"name\").asText",
+          "lineNumber": 171
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "tools.get(1).path",
+          "lineNumber": 171
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectNames",
+          "callee": "tools.get",
+          "lineNumber": 171
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectDescriptions",
+          "callee": "provider.getToolInfo().path",
+          "lineNumber": 176
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectDescriptions",
+          "callee": "provider.getToolInfo",
+          "lineNumber": 176
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectDescriptions",
+          "callee": "assertThat(tools.get(0).path(\"description\").asText()).isEqualTo",
+          "lineNumber": 177
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectDescriptions",
+          "callee": "assertThat",
+          "lineNumber": 177
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectDescriptions",
+          "callee": "tools.get(0).path(\"description\").asText",
+          "lineNumber": 177
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectDescriptions",
+          "callee": "tools.get(0).path",
+          "lineNumber": 177
+        },
+        {
+          "caller": "getToolInfo_toolsHaveCorrectDescriptions",
+          "callee": "tools.get",
+          "lineNumber": 177
+        },
+        {
+          "caller": "getToolInfo_inputSchemaHasTypeObject",
+          "callee": "provider.getToolInfo().path(\"tools\").get(0).path",
+          "lineNumber": 183
+        },
+        {
+          "caller": "getToolInfo_inputSchemaHasTypeObject",
+          "callee": "provider.getToolInfo().path(\"tools\").get",
+          "lineNumber": 183
+        },
+        {
+          "caller": "getToolInfo_inputSchemaHasTypeObject",
+          "callee": "provider.getToolInfo().path",
+          "lineNumber": 183
+        },
+        {
+          "caller": "getToolInfo_inputSchemaHasTypeObject",
+          "callee": "provider.getToolInfo",
+          "lineNumber": 183
+        },
+        {
+          "caller": "getToolInfo_inputSchemaHasTypeObject",
+          "callee": "assertThat(schema.path(\"type\").asText()).isEqualTo",
+          "lineNumber": 184
+        },
+        {
+          "caller": "getToolInfo_inputSchemaHasTypeObject",
+          "callee": "assertThat",
+          "lineNumber": 184
+        },
+        {
+          "caller": "getToolInfo_inputSchemaHasTypeObject",
+          "callee": "schema.path(\"type\").asText",
+          "lineNumber": 184
+        },
+        {
+          "caller": "getToolInfo_inputSchemaHasTypeObject",
+          "callee": "schema.path",
+          "lineNumber": 184
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "provider.getToolInfo().path(\"tools\").get(0).path",
+          "lineNumber": 189
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "provider.getToolInfo().path(\"tools\").get",
+          "lineNumber": 189
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "provider.getToolInfo().path",
+          "lineNumber": 189
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "provider.getToolInfo",
+          "lineNumber": 189
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "assertAll",
+          "lineNumber": 190
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "assertThat(schema.path(\"properties\").has(\"prompt\")).isTrue",
+          "lineNumber": 191
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "assertThat",
+          "lineNumber": 191
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "schema.path(\"properties\").has",
+          "lineNumber": 191
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "schema.path",
+          "lineNumber": 191
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "assertThat(schema.path(\"properties\").path(\"prompt\").path(\"type\").asText()).isEqualTo",
+          "lineNumber": 193
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "assertThat",
+          "lineNumber": 193
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "schema.path(\"properties\").path(\"prompt\").path(\"type\").asText",
+          "lineNumber": 193
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "schema.path(\"properties\").path(\"prompt\").path",
+          "lineNumber": 193
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "schema.path(\"properties\").path",
+          "lineNumber": 193
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "schema.path",
+          "lineNumber": 193
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "assertThat(schema.path(\"properties\").path(\"prompt\").path(\"description\").asText()).isEqualTo",
+          "lineNumber": 196
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "assertThat",
+          "lineNumber": 196
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "schema.path(\"properties\").path(\"prompt\").path(\"description\").asText",
+          "lineNumber": 196
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "schema.path(\"properties\").path(\"prompt\").path",
+          "lineNumber": 196
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "schema.path(\"properties\").path",
+          "lineNumber": 196
+        },
+        {
+          "caller": "getToolInfo_inputSchemaContainsParameters",
+          "callee": "schema.path",
+          "lineNumber": 196
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "provider.getToolInfo().path(\"tools\").get(0).path",
+          "lineNumber": 202
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "provider.getToolInfo().path(\"tools\").get",
+          "lineNumber": 202
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "provider.getToolInfo().path",
+          "lineNumber": 202
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "provider.getToolInfo",
+          "lineNumber": 202
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "schema.path",
+          "lineNumber": 203
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "assertAll",
+          "lineNumber": 204
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "assertThat(required.isArray()).isTrue",
+          "lineNumber": 205
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "assertThat",
+          "lineNumber": 205
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "required.isArray",
+          "lineNumber": 205
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "assertThat(required.get(0).asText()).isEqualTo",
+          "lineNumber": 206
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "assertThat",
+          "lineNumber": 206
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "required.get(0).asText",
+          "lineNumber": 206
+        },
+        {
+          "caller": "getToolInfo_requiredArrayContainsParameterNames",
+          "callee": "required.get",
+          "lineNumber": 206
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 212
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "List.of",
+          "lineNumber": 215
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "new ToolParameter",
+          "lineNumber": 216
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "new ToolParameter",
+          "lineNumber": 217
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "List.of",
+          "lineNumber": 220
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "p.getToolInfo().path(\"tools\").get(0).path",
+          "lineNumber": 221
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "p.getToolInfo().path(\"tools\").get",
+          "lineNumber": 221
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "p.getToolInfo().path",
+          "lineNumber": 221
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "p.getToolInfo",
+          "lineNumber": 221
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "schema.path",
+          "lineNumber": 222
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "assertAll",
+          "lineNumber": 223
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "assertThat(schema.path(\"properties\").has(\"nickname\")).isTrue",
+          "lineNumber": 224
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "assertThat",
+          "lineNumber": 224
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "schema.path(\"properties\").has",
+          "lineNumber": 224
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "schema.path",
+          "lineNumber": 224
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "assertThat(required.size()).isEqualTo",
+          "lineNumber": 225
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "assertThat",
+          "lineNumber": 225
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "required.size",
+          "lineNumber": 225
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "assertThat(required.get(0).asText()).isEqualTo",
+          "lineNumber": 226
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "assertThat",
+          "lineNumber": 226
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "required.get(0).asText",
+          "lineNumber": 226
+        },
+        {
+          "caller": "getToolInfo_optionalParameterIsExcludedFromRequiredButKeptInProperties",
+          "callee": "required.get",
+          "lineNumber": 226
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 231
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "List.of",
+          "lineNumber": 231
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "List.of",
+          "lineNumber": 232
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "p.getToolInfo().path(\"tools\").get(0).path",
+          "lineNumber": 233
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "p.getToolInfo().path(\"tools\").get",
+          "lineNumber": 233
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "p.getToolInfo().path",
+          "lineNumber": 233
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "p.getToolInfo",
+          "lineNumber": 233
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "assertAll",
+          "lineNumber": 234
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "assertThat(schema.path(\"properties\").size()).isEqualTo",
+          "lineNumber": 235
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "assertThat",
+          "lineNumber": 235
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "schema.path(\"properties\").size",
+          "lineNumber": 235
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "schema.path",
+          "lineNumber": 235
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "assertThat(schema.path(\"required\").size()).isEqualTo",
+          "lineNumber": 236
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "assertThat",
+          "lineNumber": 236
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "schema.path(\"required\").size",
+          "lineNumber": 236
+        },
+        {
+          "caller": "getToolInfo_toolWithNoParameters_hasEmptyRequiredAndProperties",
+          "callee": "schema.path",
+          "lineNumber": 236
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 242
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "List.of",
+          "lineNumber": 243
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "new ToolParameter",
+          "lineNumber": 243
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "List.of",
+          "lineNumber": 244
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo().path(\"tools\").get(0).path(\"inputSchema\").path(\"properties\").path",
+          "lineNumber": 246
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo().path(\"tools\").get(0).path(\"inputSchema\").path",
+          "lineNumber": 246
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo().path(\"tools\").get(0).path",
+          "lineNumber": 246
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo().path(\"tools\").get",
+          "lineNumber": 246
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo().path",
+          "lineNumber": 246
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo",
+          "lineNumber": 246
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "assertThat(paramSchema.has(\"description\")).isFalse",
+          "lineNumber": 247
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "assertThat",
+          "lineNumber": 247
+        },
+        {
+          "caller": "getToolInfo_parameterWithEmptyDescription_omitsDescriptionField",
+          "callee": "paramSchema.has",
+          "lineNumber": 247
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 253
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "List.of",
+          "lineNumber": 254
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "new ToolParameter",
+          "lineNumber": 254
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "List.of",
+          "lineNumber": 255
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo().path(\"tools\").get(0).path(\"inputSchema\").path(\"properties\").path",
+          "lineNumber": 257
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo().path(\"tools\").get(0).path(\"inputSchema\").path",
+          "lineNumber": 257
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo().path(\"tools\").get(0).path",
+          "lineNumber": 257
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo().path(\"tools\").get",
+          "lineNumber": 257
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo().path",
+          "lineNumber": 257
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "p.getToolInfo",
+          "lineNumber": 257
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "assertThat(paramSchema.has(\"description\")).isFalse",
+          "lineNumber": 258
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "assertThat",
+          "lineNumber": 258
+        },
+        {
+          "caller": "getToolInfo_parameterWithNullDescription_omitsDescriptionField",
+          "callee": "paramSchema.has",
+          "lineNumber": 258
+        },
+        {
+          "caller": "getToolInfo_emptyToolList_returnsEmptyToolsArray",
+          "callee": "empty.getToolInfo",
+          "lineNumber": 264
+        },
+        {
+          "caller": "getToolInfo_emptyToolList_returnsEmptyToolsArray",
+          "callee": "assertThat(info.path(\"tools\").size()).isEqualTo",
+          "lineNumber": 265
+        },
+        {
+          "caller": "getToolInfo_emptyToolList_returnsEmptyToolsArray",
+          "callee": "assertThat",
+          "lineNumber": 265
+        },
+        {
+          "caller": "getToolInfo_emptyToolList_returnsEmptyToolsArray",
+          "callee": "info.path(\"tools\").size",
+          "lineNumber": 265
+        },
+        {
+          "caller": "getToolInfo_emptyToolList_returnsEmptyToolsArray",
+          "callee": "info.path",
+          "lineNumber": 265
+        },
+        {
+          "caller": "getToolInfo_returnsSameInstanceOnSecondCall",
+          "callee": "provider.getToolInfo",
+          "lineNumber": 272
+        },
+        {
+          "caller": "getToolInfo_returnsSameInstanceOnSecondCall",
+          "callee": "provider.getToolInfo",
+          "lineNumber": 273
+        },
+        {
+          "caller": "getToolInfo_returnsSameInstanceOnSecondCall",
+          "callee": "assertThat(first).isSameAs",
+          "lineNumber": 274
+        },
+        {
+          "caller": "getToolInfo_returnsSameInstanceOnSecondCall",
+          "callee": "assertThat",
+          "lineNumber": 274
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "List.of",
+          "lineNumber": 280
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "List.of",
+          "lineNumber": 281
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "McpToolProvider.TOOL_CATALOG_CACHE.clear",
+          "lineNumber": 283
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "p1.getToolInfo",
+          "lineNumber": 284
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "p2.getToolInfo",
+          "lineNumber": 285
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "assertAll",
+          "lineNumber": 288
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "assertThat(info1.path(\"tools\").size()).isGreaterThanOrEqualTo",
+          "lineNumber": 289
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "assertThat",
+          "lineNumber": 289
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "info1.path(\"tools\").size",
+          "lineNumber": 289
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "info1.path",
+          "lineNumber": 289
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "assertThat(info2.path(\"tools\").size()).isGreaterThanOrEqualTo",
+          "lineNumber": 290
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "assertThat",
+          "lineNumber": 290
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "info2.path(\"tools\").size",
+          "lineNumber": 290
+        },
+        {
+          "caller": "getToolInfo_differentImplementationClassGetsDifferentCacheEntry",
+          "callee": "info2.path",
+          "lineNumber": 290
+        },
+        {
+          "caller": "toolCatalogCache_isPublicAndMutable",
+          "callee": "provider.getToolInfo",
+          "lineNumber": 296
+        },
+        {
+          "caller": "toolCatalogCache_isPublicAndMutable",
+          "callee": "assertThat(McpToolProvider.TOOL_CATALOG_CACHE).isNotEmpty",
+          "lineNumber": 297
+        },
+        {
+          "caller": "toolCatalogCache_isPublicAndMutable",
+          "callee": "assertThat",
+          "lineNumber": 297
+        },
+        {
+          "caller": "toolCatalogCache_isPublicAndMutable",
+          "callee": "McpToolProvider.TOOL_CATALOG_CACHE.clear",
+          "lineNumber": 298
+        },
+        {
+          "caller": "toolCatalogCache_isPublicAndMutable",
+          "callee": "assertThat(McpToolProvider.TOOL_CATALOG_CACHE).isEmpty",
+          "lineNumber": 299
+        },
+        {
+          "caller": "toolCatalogCache_isPublicAndMutable",
+          "callee": "assertThat",
+          "lineNumber": 299
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 307
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "List.of",
+          "lineNumber": 310
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "new ToolParameter",
+          "lineNumber": 311
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "new ToolParameter",
+          "lineNumber": 312
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "new ToolParameter",
+          "lineNumber": 313
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "List.of",
+          "lineNumber": 316
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "p.getToolInfo().path(\"tools\").get(0).path",
+          "lineNumber": 317
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "p.getToolInfo().path(\"tools\").get",
+          "lineNumber": 317
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "p.getToolInfo().path",
+          "lineNumber": 317
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "p.getToolInfo",
+          "lineNumber": 317
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "assertAll",
+          "lineNumber": 318
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "assertThat(schema.path(\"properties\").size()).isEqualTo",
+          "lineNumber": 319
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "assertThat",
+          "lineNumber": 319
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "schema.path(\"properties\").size",
+          "lineNumber": 319
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "schema.path",
+          "lineNumber": 319
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "assertThat(schema.path(\"required\").size()).isEqualTo",
+          "lineNumber": 320
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "assertThat",
+          "lineNumber": 320
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "schema.path(\"required\").size",
+          "lineNumber": 320
+        },
+        {
+          "caller": "getToolInfo_toolWithMultipleParameters_allIncluded",
+          "callee": "schema.path",
+          "lineNumber": 320
+        },
+        {
+          "caller": "getPromptInfo_returnsOnePromptPerTool",
+          "callee": "provider.getPromptInfo",
+          "lineNumber": 327
+        },
+        {
+          "caller": "getPromptInfo_returnsOnePromptPerTool",
+          "callee": "assertThat(info.path(\"prompts\").size()).isEqualTo",
+          "lineNumber": 328
+        },
+        {
+          "caller": "getPromptInfo_returnsOnePromptPerTool",
+          "callee": "assertThat",
+          "lineNumber": 328
+        },
+        {
+          "caller": "getPromptInfo_returnsOnePromptPerTool",
+          "callee": "info.path(\"prompts\").size",
+          "lineNumber": 328
+        },
+        {
+          "caller": "getPromptInfo_returnsOnePromptPerTool",
+          "callee": "info.path",
+          "lineNumber": 328
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "provider.getPromptInfo().path(\"prompts\").get",
+          "lineNumber": 333
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "provider.getPromptInfo().path",
+          "lineNumber": 333
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "provider.getPromptInfo",
+          "lineNumber": 333
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "assertAll",
+          "lineNumber": 334
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "assertThat(p.path(\"name\").asText()).isEqualTo",
+          "lineNumber": 335
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "assertThat",
+          "lineNumber": 335
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "p.path(\"name\").asText",
+          "lineNumber": 335
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "p.path",
+          "lineNumber": 335
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "assertThat(p.path(\"description\").asText()).isEqualTo",
+          "lineNumber": 337
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "assertThat",
+          "lineNumber": 337
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "p.path(\"description\").asText",
+          "lineNumber": 337
+        },
+        {
+          "caller": "getPromptInfo_promptHasNameAndDescription",
+          "callee": "p.path",
+          "lineNumber": 337
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "provider.getPromptInfo().path(\"prompts\").get(0).path(\"arguments\").get",
+          "lineNumber": 343
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "provider.getPromptInfo().path(\"prompts\").get(0).path",
+          "lineNumber": 343
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "provider.getPromptInfo().path(\"prompts\").get",
+          "lineNumber": 343
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "provider.getPromptInfo().path",
+          "lineNumber": 343
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "provider.getPromptInfo",
+          "lineNumber": 343
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "assertAll",
+          "lineNumber": 344
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "assertThat(arg.path(\"name\").asText()).isEqualTo",
+          "lineNumber": 345
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "assertThat",
+          "lineNumber": 345
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "arg.path(\"name\").asText",
+          "lineNumber": 345
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "arg.path",
+          "lineNumber": 345
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "assertThat(arg.path(\"description\").asText()).isEqualTo",
+          "lineNumber": 346
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "assertThat",
+          "lineNumber": 346
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "arg.path(\"description\").asText",
+          "lineNumber": 346
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "arg.path",
+          "lineNumber": 346
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "assertThat(arg.path(\"required\").asBoolean()).isTrue",
+          "lineNumber": 347
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "assertThat",
+          "lineNumber": 347
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "arg.path(\"required\").asBoolean",
+          "lineNumber": 347
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentMatchesToolParameter",
+          "callee": "arg.path",
+          "lineNumber": 347
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 353
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "List.of",
+          "lineNumber": 356
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "new ToolParameter",
+          "lineNumber": 356
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "List.of",
+          "lineNumber": 359
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "p.getPromptInfo().path(\"prompts\").get(0).path(\"arguments\").get",
+          "lineNumber": 360
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "p.getPromptInfo().path(\"prompts\").get(0).path",
+          "lineNumber": 360
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "p.getPromptInfo().path(\"prompts\").get",
+          "lineNumber": 360
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "p.getPromptInfo().path",
+          "lineNumber": 360
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "p.getPromptInfo",
+          "lineNumber": 360
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "assertThat(arg.path(\"required\").asBoolean()).isFalse",
+          "lineNumber": 361
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "assertThat",
+          "lineNumber": 361
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "arg.path(\"required\").asBoolean",
+          "lineNumber": 361
+        },
+        {
+          "caller": "getPromptInfo_promptArgumentReflectsOptionalParameter",
+          "callee": "arg.path",
+          "lineNumber": 361
+        },
+        {
+          "caller": "getPromptInfo_emptyToolList_returnsEmptyArray",
+          "callee": "assertThat(empty.getPromptInfo().path(\"prompts\").size()).isEqualTo",
+          "lineNumber": 367
+        },
+        {
+          "caller": "getPromptInfo_emptyToolList_returnsEmptyArray",
+          "callee": "assertThat",
+          "lineNumber": 367
+        },
+        {
+          "caller": "getPromptInfo_emptyToolList_returnsEmptyArray",
+          "callee": "empty.getPromptInfo().path(\"prompts\").size",
+          "lineNumber": 367
+        },
+        {
+          "caller": "getPromptInfo_emptyToolList_returnsEmptyArray",
+          "callee": "empty.getPromptInfo().path",
+          "lineNumber": 367
+        },
+        {
+          "caller": "getPromptInfo_emptyToolList_returnsEmptyArray",
+          "callee": "empty.getPromptInfo",
+          "lineNumber": 367
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 373
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "List.of",
+          "lineNumber": 373
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "F.arrayNode",
+          "lineNumber": 373
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "List.of",
+          "lineNumber": 374
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "assertThat(p.getPromptInfo().path(\"prompts\").get(0).path(\"arguments\").size()).isEqualTo",
+          "lineNumber": 375
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "assertThat",
+          "lineNumber": 375
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "p.getPromptInfo().path(\"prompts\").get(0).path(\"arguments\").size",
+          "lineNumber": 375
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "p.getPromptInfo().path(\"prompts\").get(0).path",
+          "lineNumber": 375
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "p.getPromptInfo().path(\"prompts\").get",
+          "lineNumber": 375
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "p.getPromptInfo().path",
+          "lineNumber": 375
+        },
+        {
+          "caller": "getPromptInfo_toolWithNoParameters_promptHasEmptyArgumentsArray",
+          "callee": "p.getPromptInfo",
+          "lineNumber": 375
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "F.objectNode().put",
+          "lineNumber": 382
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "F.objectNode",
+          "lineNumber": 382
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "provider.getPrompt",
+          "lineNumber": 383
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "result.path(\"messages\").get",
+          "lineNumber": 384
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "result.path",
+          "lineNumber": 384
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "assertAll",
+          "lineNumber": 385
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "assertThat(result.path(\"description\").asText()).isEqualTo",
+          "lineNumber": 387
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "assertThat",
+          "lineNumber": 387
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "result.path(\"description\").asText",
+          "lineNumber": 387
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "result.path",
+          "lineNumber": 387
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "assertThat(msg.path(\"role\").asText()).isEqualTo",
+          "lineNumber": 389
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "assertThat",
+          "lineNumber": 389
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "msg.path(\"role\").asText",
+          "lineNumber": 389
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "msg.path",
+          "lineNumber": 389
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "assertThat(msg.path(\"content\").path(\"type\").asText()).isEqualTo",
+          "lineNumber": 390
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "assertThat",
+          "lineNumber": 390
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "msg.path(\"content\").path(\"type\").asText",
+          "lineNumber": 390
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "msg.path(\"content\").path",
+          "lineNumber": 390
+        },
+        {
+          "caller": "getPrompt_returnsDescriptionAndUserMessage",
+          "callee": "msg.path",
+          "lineNumber": 390
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "F.objectNode().put",
+          "lineNumber": 395
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "F.objectNode",
+          "lineNumber": 395
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "provider\n            .getPrompt(\"generate_image\", args)\n            .path(\"messages\")\n            .get(0)\n            .path(\"content\")\n            .path(\"text\").asText",
+          "lineNumber": 397
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "provider\n            .getPrompt(\"generate_image\", args)\n            .path(\"messages\")\n            .get(0)\n            .path(\"content\").path",
+          "lineNumber": 397
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "provider\n            .getPrompt(\"generate_image\", args)\n            .path(\"messages\")\n            .get(0).path",
+          "lineNumber": 397
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "provider\n            .getPrompt(\"generate_image\", args)\n            .path(\"messages\").get",
+          "lineNumber": 397
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "provider\n            .getPrompt(\"generate_image\", args).path",
+          "lineNumber": 397
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "provider.getPrompt",
+          "lineNumber": 397
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "assertThat(text).contains(\"generate_image\").contains",
+          "lineNumber": 404
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "assertThat(text).contains",
+          "lineNumber": 404
+        },
+        {
+          "caller": "getPrompt_defaultMessageIncludesToolNameAndParamValue",
+          "callee": "assertThat",
+          "lineNumber": 404
+        },
+        {
+          "caller": "getPrompt_caseInsensitiveNameLookup",
+          "callee": "F.objectNode().put",
+          "lineNumber": 409
+        },
+        {
+          "caller": "getPrompt_caseInsensitiveNameLookup",
+          "callee": "F.objectNode",
+          "lineNumber": 409
+        },
+        {
+          "caller": "getPrompt_caseInsensitiveNameLookup",
+          "callee": "assertThatNoException().isThrownBy",
+          "lineNumber": 410
+        },
+        {
+          "caller": "getPrompt_caseInsensitiveNameLookup",
+          "callee": "assertThatNoException",
+          "lineNumber": 410
+        },
+        {
+          "caller": "getPrompt_caseInsensitiveNameLookup",
+          "callee": "provider.getPrompt",
+          "lineNumber": 410
+        },
+        {
+          "caller": "getPrompt_unknownName_throwsIllegalArgumentException",
+          "callee": "assertThatThrownBy(() -> provider.getPrompt(\"no_such_tool\", F.objectNode()))\n        .isInstanceOf(IllegalArgumentException.class).hasMessageContaining",
+          "lineNumber": 415
+        },
+        {
+          "caller": "getPrompt_unknownName_throwsIllegalArgumentException",
+          "callee": "assertThatThrownBy(() -> provider.getPrompt(\"no_such_tool\", F.objectNode())).isInstanceOf",
+          "lineNumber": 415
+        },
+        {
+          "caller": "getPrompt_unknownName_throwsIllegalArgumentException",
+          "callee": "assertThatThrownBy",
+          "lineNumber": 415
+        },
+        {
+          "caller": "getPrompt_unknownName_throwsIllegalArgumentException",
+          "callee": "provider.getPrompt",
+          "lineNumber": 415
+        },
+        {
+          "caller": "getPrompt_unknownName_throwsIllegalArgumentException",
+          "callee": "F.objectNode",
+          "lineNumber": 415
+        },
+        {
+          "caller": "getPrompt_missingArg_usesEmptyString",
+          "callee": "provider\n            .getPrompt(\"generate_image\", F.objectNode())\n            .path(\"messages\")\n            .get(0)\n            .path(\"content\")\n            .path(\"text\").asText",
+          "lineNumber": 424
+        },
+        {
+          "caller": "getPrompt_missingArg_usesEmptyString",
+          "callee": "provider\n            .getPrompt(\"generate_image\", F.objectNode())\n            .path(\"messages\")\n            .get(0)\n            .path(\"content\").path",
+          "lineNumber": 424
+        },
+        {
+          "caller": "getPrompt_missingArg_usesEmptyString",
+          "callee": "provider\n            .getPrompt(\"generate_image\", F.objectNode())\n            .path(\"messages\")\n            .get(0).path",
+          "lineNumber": 424
+        },
+        {
+          "caller": "getPrompt_missingArg_usesEmptyString",
+          "callee": "provider\n            .getPrompt(\"generate_image\", F.objectNode())\n            .path(\"messages\").get",
+          "lineNumber": 424
+        },
+        {
+          "caller": "getPrompt_missingArg_usesEmptyString",
+          "callee": "provider\n            .getPrompt(\"generate_image\", F.objectNode()).path",
+          "lineNumber": 424
+        },
+        {
+          "caller": "getPrompt_missingArg_usesEmptyString",
+          "callee": "provider.getPrompt",
+          "lineNumber": 424
+        },
+        {
+          "caller": "getPrompt_missingArg_usesEmptyString",
+          "callee": "F.objectNode",
+          "lineNumber": 425
+        },
+        {
+          "caller": "getPrompt_missingArg_usesEmptyString",
+          "callee": "assertThat(text).isNotNull",
+          "lineNumber": 431
+        },
+        {
+          "caller": "getPrompt_missingArg_usesEmptyString",
+          "callee": "assertThat",
+          "lineNumber": 431
+        },
+        {
+          "caller": "buildPromptMessage_defaultFormat_containsToolNameAndValue",
+          "callee": "F.objectNode().put",
+          "lineNumber": 438
+        },
+        {
+          "caller": "buildPromptMessage_defaultFormat_containsToolNameAndValue",
+          "callee": "F.objectNode",
+          "lineNumber": 438
+        },
+        {
+          "caller": "buildPromptMessage_defaultFormat_containsToolNameAndValue",
+          "callee": "provider.buildPromptMessage",
+          "lineNumber": 439
+        },
+        {
+          "caller": "buildPromptMessage_defaultFormat_containsToolNameAndValue",
+          "callee": "assertThat(msg).contains(\"generate_image\").contains",
+          "lineNumber": 440
+        },
+        {
+          "caller": "buildPromptMessage_defaultFormat_containsToolNameAndValue",
+          "callee": "assertThat(msg).contains",
+          "lineNumber": 440
+        },
+        {
+          "caller": "buildPromptMessage_defaultFormat_containsToolNameAndValue",
+          "callee": "assertThat",
+          "lineNumber": 440
+        },
+        {
+          "caller": "buildPromptMessage_noParameters_returnsToolNameOnly",
+          "callee": "ToolDefinition.of",
+          "lineNumber": 446
+        },
+        {
+          "caller": "buildPromptMessage_noParameters_returnsToolNameOnly",
+          "callee": "List.of",
+          "lineNumber": 446
+        },
+        {
+          "caller": "buildPromptMessage_noParameters_returnsToolNameOnly",
+          "callee": "F.arrayNode",
+          "lineNumber": 446
+        },
+        {
+          "caller": "buildPromptMessage_noParameters_returnsToolNameOnly",
+          "callee": "provider.buildPromptMessage",
+          "lineNumber": 447
+        },
+        {
+          "caller": "buildPromptMessage_noParameters_returnsToolNameOnly",
+          "callee": "F.objectNode",
+          "lineNumber": 447
+        },
+        {
+          "caller": "buildPromptMessage_noParameters_returnsToolNameOnly",
+          "callee": "assertThat(msg).contains",
+          "lineNumber": 448
+        },
+        {
+          "caller": "buildPromptMessage_noParameters_returnsToolNameOnly",
+          "callee": "assertThat",
+          "lineNumber": 448
+        },
+        {
+          "caller": "buildPromptMessage_canBeOverridden",
+          "callee": "new McpToolProvider",
+          "lineNumber": 454
+        },
+        {
+          "caller": "toolDefinitions",
+          "callee": "List.of",
+          "lineNumber": 457
+        },
+        {
+          "caller": "buildPromptMessage",
+          "callee": "args.path(\"prompt\").asText",
+          "lineNumber": 463
+        },
+        {
+          "caller": "buildPromptMessage",
+          "callee": "args.path",
+          "lineNumber": 463
+        },
+        {
+          "caller": "buildPromptMessage_canBeOverridden",
+          "callee": "F.objectNode().put",
+          "lineNumber": 466
+        },
+        {
+          "caller": "buildPromptMessage_canBeOverridden",
+          "callee": "F.objectNode",
+          "lineNumber": 466
+        },
+        {
+          "caller": "buildPromptMessage_canBeOverridden",
+          "callee": "assertThat(custom.buildPromptMessage(imageTool, args)).isEqualTo",
+          "lineNumber": 467
+        },
+        {
+          "caller": "buildPromptMessage_canBeOverridden",
+          "callee": "assertThat",
+          "lineNumber": 467
+        },
+        {
+          "caller": "buildPromptMessage_canBeOverridden",
+          "callee": "custom.buildPromptMessage",
+          "lineNumber": 467
+        },
+        {
+          "caller": "buildInitializeResult_includesPromptsCapability",
+          "callee": "provider.buildInitializeResult",
+          "lineNumber": 474
+        },
+        {
+          "caller": "buildInitializeResult_includesPromptsCapability",
+          "callee": "F.objectNode",
+          "lineNumber": 474
+        },
+        {
+          "caller": "buildInitializeResult_includesPromptsCapability",
+          "callee": "assertThat(result.path(\"capabilities\").has(\"prompts\")).isTrue",
+          "lineNumber": 475
+        },
+        {
+          "caller": "buildInitializeResult_includesPromptsCapability",
+          "callee": "assertThat",
+          "lineNumber": 475
+        },
+        {
+          "caller": "buildInitializeResult_includesPromptsCapability",
+          "callee": "result.path(\"capabilities\").has",
+          "lineNumber": 475
+        },
+        {
+          "caller": "buildInitializeResult_includesPromptsCapability",
+          "callee": "result.path",
+          "lineNumber": 475
+        },
+        {
+          "caller": "onToolCallProgress_defaultIsNoOp",
+          "callee": "assertAll",
+          "lineNumber": 483
+        },
+        {
+          "caller": "onToolCallProgress_defaultIsNoOp",
+          "callee": "assertThatCode(() -> provider.onToolCallProgress(msg -> {})).doesNotThrowAnyException",
+          "lineNumber": 485
+        },
+        {
+          "caller": "onToolCallProgress_defaultIsNoOp",
+          "callee": "assertThatCode",
+          "lineNumber": 485
+        },
+        {
+          "caller": "onToolCallProgress_defaultIsNoOp",
+          "callee": "provider.onToolCallProgress",
+          "lineNumber": 485
+        },
+        {
+          "caller": "onToolCallProgress_defaultIsNoOp",
+          "callee": "assertThatCode(() -> provider.onToolCallProgress(null)).doesNotThrowAnyException",
+          "lineNumber": 486
+        },
+        {
+          "caller": "onToolCallProgress_defaultIsNoOp",
+          "callee": "assertThatCode",
+          "lineNumber": 486
+        },
+        {
+          "caller": "onToolCallProgress_defaultIsNoOp",
+          "callee": "provider.onToolCallProgress",
+          "lineNumber": 486
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 46,
+        "classCount": 1
+      }
+    },
+    {
+      "path": "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+      "language": "java",
+      "fileCategory": "code",
+      "totalLines": 182,
+      "nonEmptyLines": 155,
+      "functions": [
+        {
+          "name": "setUp",
+          "startLine": 34,
+          "endLine": 38,
+          "params": []
+        },
+        {
+          "name": "get_mcp_returns405",
+          "startLine": 42,
+          "endLine": 45,
+          "params": []
+        },
+        {
+          "name": "post_mcp_delegatesBodyAndSessionIdToService",
+          "startLine": 49,
+          "endLine": 64,
+          "params": []
+        },
+        {
+          "name": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "startLine": 66,
+          "endLine": 80,
+          "params": []
+        },
+        {
+          "name": "post_mcp_returnsServiceResponseVerbatim",
+          "startLine": 82,
+          "endLine": 94,
+          "params": []
+        },
+        {
+          "name": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "startLine": 98,
+          "endLine": 115,
+          "params": []
+        },
+        {
+          "name": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "startLine": 117,
+          "endLine": 133,
+          "params": []
+        },
+        {
+          "name": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "startLine": 135,
+          "endLine": 152,
+          "params": []
+        },
+        {
+          "name": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "startLine": 154,
+          "endLine": 174,
+          "params": []
+        },
+        {
+          "name": "constructor_acceptsMcpService",
+          "startLine": 178,
+          "endLine": 181,
+          "params": []
+        }
+      ],
+      "classes": [
+        {
+          "name": "McpControllerTest",
+          "startLine": 25,
+          "endLine": 182,
+          "methods": [
+            "setUp",
+            "get_mcp_returns405",
+            "post_mcp_delegatesBodyAndSessionIdToService",
+            "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+            "post_mcp_returnsServiceResponseVerbatim",
+            "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+            "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+            "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+            "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+            "constructor_acceptsMcpService"
+          ],
+          "properties": [
+            "F",
+            "service",
+            "mockMvc"
+          ]
+        }
+      ],
+      "callGraph": [
+        {
+          "caller": "setUp",
+          "callee": "new McpController",
+          "lineNumber": 36
+        },
+        {
+          "caller": "setUp",
+          "callee": "MockMvcBuilders.standaloneSetup(controller).build",
+          "lineNumber": 37
+        },
+        {
+          "caller": "setUp",
+          "callee": "MockMvcBuilders.standaloneSetup",
+          "lineNumber": 37
+        },
+        {
+          "caller": "get_mcp_returns405",
+          "callee": "mockMvc.perform(get(\"/mcp\")).andExpect",
+          "lineNumber": 44
+        },
+        {
+          "caller": "get_mcp_returns405",
+          "callee": "mockMvc.perform",
+          "lineNumber": 44
+        },
+        {
+          "caller": "get_mcp_returns405",
+          "callee": "get",
+          "lineNumber": 44
+        },
+        {
+          "caller": "get_mcp_returns405",
+          "callee": "status().isMethodNotAllowed",
+          "lineNumber": 44
+        },
+        {
+          "caller": "get_mcp_returns405",
+          "callee": "status",
+          "lineNumber": 44
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "F.objectNode().put",
+          "lineNumber": 51
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "F.objectNode",
+          "lineNumber": 51
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "when(service.handleJsonRpc(any(), eq(\"my-session\"))).thenReturn",
+          "lineNumber": 52
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "when",
+          "lineNumber": 52
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "service.handleJsonRpc",
+          "lineNumber": 52
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "any",
+          "lineNumber": 52
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "eq",
+          "lineNumber": 52
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "ResponseEntity.ok",
+          "lineNumber": 52
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "assertAll",
+          "lineNumber": 54
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "mockMvc\n                .perform(\n                    post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON)\n                        .header(\"Mcp-Session-Id\", \"my-session\")\n                        .content(\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"ping\\\"}\")).andExpect",
+          "lineNumber": 56
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "mockMvc.perform",
+          "lineNumber": 56
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON)\n                        .header(\"Mcp-Session-Id\", \"my-session\").content",
+          "lineNumber": 58
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON).header",
+          "lineNumber": 58
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "post(\"/mcp\").contentType",
+          "lineNumber": 58
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "post",
+          "lineNumber": 58
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "status().isOk",
+          "lineNumber": 62
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "status",
+          "lineNumber": 62
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "verify(service).handleJsonRpc",
+          "lineNumber": 63
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "verify",
+          "lineNumber": 63
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "any",
+          "lineNumber": 63
+        },
+        {
+          "caller": "post_mcp_delegatesBodyAndSessionIdToService",
+          "callee": "eq",
+          "lineNumber": 63
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "F.objectNode().put",
+          "lineNumber": 68
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "F.objectNode",
+          "lineNumber": 68
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "when(service.handleJsonRpc(any(), isNull())).thenReturn",
+          "lineNumber": 69
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "when",
+          "lineNumber": 69
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "service.handleJsonRpc",
+          "lineNumber": 69
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "any",
+          "lineNumber": 69
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "isNull",
+          "lineNumber": 69
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "ResponseEntity.ok",
+          "lineNumber": 69
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "assertAll",
+          "lineNumber": 71
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "mockMvc\n                .perform(\n                    post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON)\n                        .content(\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"ping\\\"}\")).andExpect",
+          "lineNumber": 73
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "mockMvc.perform",
+          "lineNumber": 73
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON).content",
+          "lineNumber": 75
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "post(\"/mcp\").contentType",
+          "lineNumber": 75
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "post",
+          "lineNumber": 75
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "status().isOk",
+          "lineNumber": 78
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "status",
+          "lineNumber": 78
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "verify(service).handleJsonRpc",
+          "lineNumber": 79
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "verify",
+          "lineNumber": 79
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "any",
+          "lineNumber": 79
+        },
+        {
+          "caller": "post_mcp_passesNullSessionIdWhenHeaderAbsent",
+          "callee": "isNull",
+          "lineNumber": 79
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "F.objectNode().put(\"jsonrpc\", \"2.0\").put(\"id\", 7).put",
+          "lineNumber": 84
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "F.objectNode().put(\"jsonrpc\", \"2.0\").put",
+          "lineNumber": 84
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "F.objectNode().put",
+          "lineNumber": 84
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "F.objectNode",
+          "lineNumber": 84
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "when(service.handleJsonRpc(any(), any())).thenReturn",
+          "lineNumber": 85
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "when",
+          "lineNumber": 85
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "service.handleJsonRpc",
+          "lineNumber": 85
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "any",
+          "lineNumber": 85
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "any",
+          "lineNumber": 85
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "ResponseEntity.ok",
+          "lineNumber": 85
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "mockMvc\n        .perform(\n            post(\"/mcp\")\n                .contentType(MediaType.APPLICATION_JSON)\n                .content(\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":7,\\\"method\\\":\\\"ping\\\"}\"))\n        .andExpect(status().isOk()).andExpect",
+          "lineNumber": 87
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "mockMvc\n        .perform(\n            post(\"/mcp\")\n                .contentType(MediaType.APPLICATION_JSON)\n                .content(\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":7,\\\"method\\\":\\\"ping\\\"}\")).andExpect",
+          "lineNumber": 87
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "mockMvc.perform",
+          "lineNumber": 87
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "post(\"/mcp\")\n                .contentType(MediaType.APPLICATION_JSON).content",
+          "lineNumber": 89
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "post(\"/mcp\").contentType",
+          "lineNumber": 89
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "post",
+          "lineNumber": 89
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "status().isOk",
+          "lineNumber": 92
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "status",
+          "lineNumber": 92
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "jsonPath(\"$.id\").value",
+          "lineNumber": 93
+        },
+        {
+          "caller": "post_mcp_returnsServiceResponseVerbatim",
+          "callee": "jsonPath",
+          "lineNumber": 93
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "doNothing().when(service).handleToolsCallSse",
+          "lineNumber": 100
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "doNothing().when",
+          "lineNumber": 100
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "doNothing",
+          "lineNumber": 100
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "any",
+          "lineNumber": 100
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "isNull",
+          "lineNumber": 100
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "any",
+          "lineNumber": 100
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "assertAll",
+          "lineNumber": 102
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "mockMvc\n                .perform(\n                    post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON)\n                        .accept(MediaType.TEXT_EVENT_STREAM, MediaType.APPLICATION_JSON)\n                        .content(\n                            \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"tools/call\\\",\"\n                                + \"\\\"params\\\":{\\\"name\\\":\\\"t\\\",\\\"arguments\\\":{}}}\")).andExpect",
+          "lineNumber": 104
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "mockMvc.perform",
+          "lineNumber": 104
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON)\n                        .accept(MediaType.TEXT_EVENT_STREAM, MediaType.APPLICATION_JSON).content",
+          "lineNumber": 106
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON).accept",
+          "lineNumber": 106
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "post(\"/mcp\").contentType",
+          "lineNumber": 106
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "post",
+          "lineNumber": 106
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "status().isOk",
+          "lineNumber": 112
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "status",
+          "lineNumber": 112
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "verify(service).handleToolsCallSse",
+          "lineNumber": 113
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "verify",
+          "lineNumber": 113
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "any",
+          "lineNumber": 113
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "isNull",
+          "lineNumber": 113
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "any",
+          "lineNumber": 113
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "verify(service, never()).handleJsonRpc",
+          "lineNumber": 114
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "verify",
+          "lineNumber": 114
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "never",
+          "lineNumber": 114
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "any",
+          "lineNumber": 114
+        },
+        {
+          "caller": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
+          "callee": "any",
+          "lineNumber": 114
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "F.objectNode().put",
+          "lineNumber": 119
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "F.objectNode",
+          "lineNumber": 119
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "when(service.handleJsonRpc(any(), isNull())).thenReturn",
+          "lineNumber": 120
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "when",
+          "lineNumber": 120
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "service.handleJsonRpc",
+          "lineNumber": 120
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 120
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "isNull",
+          "lineNumber": 120
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "ResponseEntity.ok",
+          "lineNumber": 120
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "assertAll",
+          "lineNumber": 122
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "mockMvc\n                .perform(\n                    post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON)\n                        .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)\n                        .content(\"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"ping\\\"}\")).andExpect",
+          "lineNumber": 124
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "mockMvc.perform",
+          "lineNumber": 124
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON)\n                        .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM).content",
+          "lineNumber": 126
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON).accept",
+          "lineNumber": 126
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post(\"/mcp\").contentType",
+          "lineNumber": 126
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post",
+          "lineNumber": 126
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "status().isOk",
+          "lineNumber": 130
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "status",
+          "lineNumber": 130
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify(service).handleJsonRpc",
+          "lineNumber": 131
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify",
+          "lineNumber": 131
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 131
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "isNull",
+          "lineNumber": 131
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify(service, never()).handleToolsCallSse",
+          "lineNumber": 132
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify",
+          "lineNumber": 132
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "never",
+          "lineNumber": 132
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 132
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 132
+        },
+        {
+          "caller": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 132
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "F.objectNode().put",
+          "lineNumber": 137
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "F.objectNode",
+          "lineNumber": 137
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "when(service.handleJsonRpc(any(), isNull())).thenReturn",
+          "lineNumber": 138
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "when",
+          "lineNumber": 138
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "service.handleJsonRpc",
+          "lineNumber": 138
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 138
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "isNull",
+          "lineNumber": 138
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "ResponseEntity.ok",
+          "lineNumber": 138
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "assertAll",
+          "lineNumber": 140
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "mockMvc\n                .perform(\n                    post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON)\n                        .content(\n                            \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"tools/call\\\",\"\n                                + \"\\\"params\\\":{\\\"name\\\":\\\"t\\\",\\\"arguments\\\":{}}}\")).andExpect",
+          "lineNumber": 142
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "mockMvc.perform",
+          "lineNumber": 142
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON).content",
+          "lineNumber": 144
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post(\"/mcp\").contentType",
+          "lineNumber": 144
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post",
+          "lineNumber": 144
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "status().isOk",
+          "lineNumber": 149
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "status",
+          "lineNumber": 149
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify(service).handleJsonRpc",
+          "lineNumber": 150
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify",
+          "lineNumber": 150
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 150
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "isNull",
+          "lineNumber": 150
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify(service, never()).handleToolsCallSse",
+          "lineNumber": 151
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify",
+          "lineNumber": 151
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "never",
+          "lineNumber": 151
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 151
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 151
+        },
+        {
+          "caller": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 151
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "F.objectNode().put",
+          "lineNumber": 158
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "F.objectNode",
+          "lineNumber": 158
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "when(service.handleJsonRpc(any(), isNull())).thenReturn",
+          "lineNumber": 159
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "when",
+          "lineNumber": 159
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "service.handleJsonRpc",
+          "lineNumber": 159
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 159
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "isNull",
+          "lineNumber": 159
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "ResponseEntity.ok",
+          "lineNumber": 159
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "assertAll",
+          "lineNumber": 161
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "mockMvc\n                .perform(\n                    post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON)\n                        .accept(MediaType.APPLICATION_JSON)\n                        .content(\n                            \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":\\\"tools/call\\\",\"\n                                + \"\\\"params\\\":{\\\"name\\\":\\\"t\\\",\\\"arguments\\\":{}}}\")).andExpect",
+          "lineNumber": 163
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "mockMvc.perform",
+          "lineNumber": 163
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON)\n                        .accept(MediaType.APPLICATION_JSON).content",
+          "lineNumber": 165
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post(\"/mcp\")\n                        .contentType(MediaType.APPLICATION_JSON).accept",
+          "lineNumber": 165
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post(\"/mcp\").contentType",
+          "lineNumber": 165
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "post",
+          "lineNumber": 165
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "status().isOk",
+          "lineNumber": 171
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "status",
+          "lineNumber": 171
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify(service).handleJsonRpc",
+          "lineNumber": 172
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify",
+          "lineNumber": 172
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 172
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "isNull",
+          "lineNumber": 172
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify(service, never()).handleToolsCallSse",
+          "lineNumber": 173
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "verify",
+          "lineNumber": 173
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "never",
+          "lineNumber": 173
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 173
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 173
+        },
+        {
+          "caller": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
+          "callee": "any",
+          "lineNumber": 173
+        },
+        {
+          "caller": "constructor_acceptsMcpService",
+          "callee": "assertThat(new McpController(service)).isNotNull",
+          "lineNumber": 180
+        },
+        {
+          "caller": "constructor_acceptsMcpService",
+          "callee": "assertThat",
+          "lineNumber": 180
+        },
+        {
+          "caller": "constructor_acceptsMcpService",
+          "callee": "new McpController",
+          "lineNumber": 180
+        }
+      ],
+      "metrics": {
+        "importCount": 1,
+        "exportCount": 0,
+        "functionCount": 10,
+        "classCount": 1
+      }
+    }
+  ]
+}

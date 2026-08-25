@@ -1,0 +1,190 @@
+{
+  "scriptCompleted": true,
+  "filesAnalyzed": 2,
+  "filesSkipped": [
+    "build.gradle",
+    "gradlew.bat",
+    "pmd-ruleset.xml",
+    "settings.gradle"
+  ],
+  "analysisOutcomes": {
+    "structure": {
+      "succeeded": 2,
+      "failed": 0
+    },
+    "callGraph": {
+      "succeeded": 0,
+      "failed": 0,
+      "skipped": 2
+    }
+  },
+  "results": [
+    {
+      "path": "CLAUDE.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 247,
+      "nonEmptyLines": 206,
+      "sections": [
+        {
+          "heading": "mcpserver — MCP Server Library",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Build & publish",
+          "level": 2,
+          "line": 7
+        },
+        {
+          "heading": "Key dependency notes",
+          "level": 2,
+          "line": 17
+        },
+        {
+          "heading": "Source layout",
+          "level": 2,
+          "line": 34
+        },
+        {
+          "heading": "Architecture",
+          "level": 2,
+          "line": 76
+        },
+        {
+          "heading": "Implementing McpToolProvider",
+          "level": 2,
+          "line": 113
+        },
+        {
+          "heading": "Content block formats",
+          "level": 2,
+          "line": 152
+        },
+        {
+          "heading": "MCP protocol (2024-11-05 Streamable HTTP)",
+          "level": 2,
+          "line": 169
+        },
+        {
+          "heading": "Tool catalog caching",
+          "level": 2,
+          "line": 189
+        },
+        {
+          "heading": "Testing",
+          "level": 2,
+          "line": 199
+        },
+        {
+          "heading": "Using in ai-router (or any Spring Boot app)",
+          "level": 2,
+          "line": 218
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 11
+      }
+    },
+    {
+      "path": "README.md",
+      "language": "markdown",
+      "fileCategory": "docs",
+      "totalLines": 380,
+      "nonEmptyLines": 309,
+      "sections": [
+        {
+          "heading": "McpServer Framework",
+          "level": 1,
+          "line": 1
+        },
+        {
+          "heading": "Installation",
+          "level": 2,
+          "line": 31
+        },
+        {
+          "heading": "Quick start",
+          "level": 2,
+          "line": 58
+        },
+        {
+          "heading": "1. Implement `McpToolProvider`",
+          "level": 3,
+          "line": 60
+        },
+        {
+          "heading": "2. Select a transport",
+          "level": 3,
+          "line": 89
+        },
+        {
+          "heading": "3. Configure Claude Code (or any MCP client)",
+          "level": 3,
+          "line": 118
+        },
+        {
+          "heading": "Core concepts",
+          "level": 2,
+          "line": 134
+        },
+        {
+          "heading": "`ToolDefinition` — `com.lantz.mcpserver.pojo` (provided by the mcpclient dependency)",
+          "level": 3,
+          "line": 136
+        },
+        {
+          "heading": "`McpToolProvider` — `com.lantz.mcpserver.config`",
+          "level": 3,
+          "line": 169
+        },
+        {
+          "heading": "`McpController` — `com.lantz.mcpserver.controller`",
+          "level": 3,
+          "line": 197
+        },
+        {
+          "heading": "`McpService` — `com.lantz.mcpserver.service`",
+          "level": 3,
+          "line": 202
+        },
+        {
+          "heading": "Content blocks",
+          "level": 2,
+          "line": 220
+        },
+        {
+          "heading": "Complete example — multiple tools",
+          "level": 2,
+          "line": 242
+        },
+        {
+          "heading": "Tool catalog (tools/list response)",
+          "level": 2,
+          "line": 330
+        },
+        {
+          "heading": "Transport details (MCP 2024-11-05)",
+          "level": 2,
+          "line": 358
+        },
+        {
+          "heading": "Building from source",
+          "level": 2,
+          "line": 374
+        }
+      ],
+      "metrics": {
+        "importCount": 0,
+        "exportCount": 0,
+        "functionCount": 0,
+        "classCount": 0,
+        "sectionCount": 16
+      }
+    }
+  ]
+}

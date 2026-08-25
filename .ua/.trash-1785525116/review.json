@@ -1,0 +1,33 @@
+{
+  "issues": [],
+  "warnings": [
+    "Node 'file:gradlew.bat' has no edges (orphan)",
+    "Node 'config:settings.gradle' has no edges (orphan)",
+    "Node 'config:.ua/.understandignore' has no edges (orphan)",
+    "Node 'document:documentation/mcpserver-intro.pptx' has no edges (orphan)"
+  ],
+  "stats": {
+    "totalNodes": 68,
+    "totalEdges": 111,
+    "totalLayers": 6,
+    "tourSteps": 12,
+    "nodeTypes": {
+      "file": 12,
+      "class": 10,
+      "function": 36,
+      "document": 3,
+      "config": 6,
+      "service": 1
+    },
+    "edgeTypes": {
+      "imports": 13,
+      "contains": 46,
+      "exports": 11,
+      "calls": 24,
+      "tested_by": 5,
+      "configures": 3,
+      "documents": 8,
+      "depends_on": 1
+    }
+  }
+}

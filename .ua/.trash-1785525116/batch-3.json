@@ -1,0 +1,125 @@
+{
+  "nodes": [
+    {
+      "id": "document:CLAUDE.md",
+      "type": "document",
+      "name": "CLAUDE.md",
+      "filePath": "CLAUDE.md",
+      "summary": "Internal developer reference documenting the mcpserver library's architecture, its five-class source layout, MCP protocol method routing, tool-provider implementation patterns, testing setup, and integration instructions for consuming Spring Boot apps such as ai-router.",
+      "tags": ["documentation", "architecture", "mcp-protocol", "development"],
+      "complexity": "complex"
+    },
+    {
+      "id": "document:README.md",
+      "type": "document",
+      "name": "README.md",
+      "filePath": "README.md",
+      "summary": "Public-facing README for the McpServer Framework covering installation, a quick-start tool implementation walkthrough, core concepts (ToolDefinition, McpToolProvider, McpController, McpService), content block formats, a complete multi-tool example, and Streamable HTTP transport details for consumers adding MCP support to their own Spring Boot apps.",
+      "tags": ["documentation", "entry-point", "getting-started", "mcp-protocol"],
+      "complexity": "complex"
+    },
+    {
+      "id": "config:build.gradle",
+      "type": "config",
+      "name": "build.gradle",
+      "filePath": "build.gradle",
+      "summary": "Gradle build script configuring mcpserver as a java-library artifact (com.lantz:mcpserver:1.6.0) targeting Java 21, with a Jacoco coverage gate (LINE/BRANCH >= 0.95), PMD static analysis via pmd-ruleset.xml, Spotless auto-formatting, an opt-in OWASP dependency-check task, and maven-publish wiring to mavenLocal.",
+      "tags": ["configuration", "build-system", "java", "quality-gates"],
+      "complexity": "moderate",
+      "languageNotes": "Uses compileOnly for Spring/Servlet/SLF4J dependencies so the library stays a thin, framework-agnostic add-on, while jackson-databind and com.lantz:mcpclient are declared api because their types appear in the public McpToolProvider/ToolDefinition surface."
+    },
+    {
+      "id": "file:gradlew.bat",
+      "type": "file",
+      "name": "gradlew.bat",
+      "filePath": "gradlew.bat",
+      "summary": "Windows batch launcher for the Gradle wrapper; resolves a java.exe via JAVA_HOME or PATH and delegates execution to gradle-wrapper.jar to run Gradle commands on Windows.",
+      "tags": ["build-system", "script", "windows", "gradle-wrapper"],
+      "complexity": "simple",
+      "languageNotes": "Standard, largely unmodified Gradle-generated wrapper boilerplate; control flow is expressed via batch labels (:findJavaFromJavaHome, :execute, :fail, :mainEnd) rather than callable functions."
+    },
+    {
+      "id": "config:pmd-ruleset.xml",
+      "type": "config",
+      "name": "pmd-ruleset.xml",
+      "filePath": "pmd-ruleset.xml",
+      "summary": "PMD static analysis ruleset enabling the bestpractices, codestyle, design, errorprone, multithreading, performance, and security rule categories, with targeted rule exclusions (e.g. GuardLogStatement, LooseCoupling, AtLeastOneConstructor, LawOfDemeter) and XPath-based suppressions tuned for Spring Boot and test code.",
+      "tags": ["configuration", "static-analysis", "code-quality", "pmd"],
+      "complexity": "simple"
+    },
+    {
+      "id": "config:settings.gradle",
+      "type": "config",
+      "name": "settings.gradle",
+      "filePath": "settings.gradle",
+      "summary": "Minimal Gradle settings file declaring the root project name as 'mcpserver'.",
+      "tags": ["configuration", "build-system", "gradle"],
+      "complexity": "simple"
+    }
+  ],
+  "edges": [
+    {
+      "source": "config:build.gradle",
+      "target": "config:pmd-ruleset.xml",
+      "type": "configures",
+      "direction": "forward",
+      "weight": 0.6
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:CLAUDE.md",
+      "target": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    },
+    {
+      "source": "document:README.md",
+      "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "type": "documents",
+      "direction": "forward",
+      "weight": 0.5
+    }
+  ]
+}

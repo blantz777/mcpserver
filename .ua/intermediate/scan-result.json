@@ -1,0 +1,202 @@
+{
+  "name": "mcpserver",
+  "description": "A lightweight Java library that adds MCP (Model Context Protocol) tool support to Spring Boot applications, handling JSON-RPC protocol details, tool registration, and both HTTP and stdio transport modes.",
+  "languages": [
+    "batch",
+    "gradle",
+    "imports",
+    "jar",
+    "java",
+    "markdown",
+    "pptx",
+    "properties",
+    "unknown",
+    "xml"
+  ],
+  "frameworks": [
+    "Spring Boot",
+    "Jakarta"
+  ],
+  "files": [
+    {
+      "path": ".ua/.understandignore",
+      "language": "unknown",
+      "sizeLines": 66,
+      "fileCategory": "code"
+    },
+    {
+      "path": "CLAUDE.md",
+      "language": "markdown",
+      "sizeLines": 247,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "README.md",
+      "language": "markdown",
+      "sizeLines": 380,
+      "fileCategory": "docs"
+    },
+    {
+      "path": "build.gradle",
+      "language": "gradle",
+      "sizeLines": 177,
+      "fileCategory": "config"
+    },
+    {
+      "path": "documentation/mcpserver-intro.pptx",
+      "language": "pptx",
+      "sizeLines": 542,
+      "fileCategory": "code"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.jar",
+      "language": "jar",
+      "sizeLines": 162,
+      "fileCategory": "code"
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.properties",
+      "language": "properties",
+      "sizeLines": 7,
+      "fileCategory": "config"
+    },
+    {
+      "path": "gradlew",
+      "language": "unknown",
+      "sizeLines": 248,
+      "fileCategory": "code"
+    },
+    {
+      "path": "gradlew.bat",
+      "language": "batch",
+      "sizeLines": 93,
+      "fileCategory": "script"
+    },
+    {
+      "path": "pmd-ruleset.xml",
+      "language": "xml",
+      "sizeLines": 68,
+      "fileCategory": "config"
+    },
+    {
+      "path": "settings.gradle",
+      "language": "gradle",
+      "sizeLines": 1,
+      "fileCategory": "config"
+    },
+    {
+      "path": "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+      "language": "java",
+      "sizeLines": 103,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+      "language": "java",
+      "sizeLines": 309,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "language": "java",
+      "sizeLines": 99,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "language": "java",
+      "sizeLines": 304,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+      "language": "java",
+      "sizeLines": 166,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+      "language": "imports",
+      "sizeLines": 1,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+      "language": "java",
+      "sizeLines": 102,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+      "language": "java",
+      "sizeLines": 488,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+      "language": "java",
+      "sizeLines": 182,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+      "language": "java",
+      "sizeLines": 567,
+      "fileCategory": "code"
+    },
+    {
+      "path": "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+      "language": "java",
+      "sizeLines": 346,
+      "fileCategory": "code"
+    }
+  ],
+  "totalFiles": 22,
+  "filteredByIgnore": 0,
+  "estimatedComplexity": "small",
+  "importMap": {
+    ".ua/.understandignore": [],
+    "CLAUDE.md": [],
+    "README.md": [],
+    "build.gradle": [],
+    "documentation/mcpserver-intro.pptx": [],
+    "gradle/wrapper/gradle-wrapper.jar": [],
+    "gradle/wrapper/gradle-wrapper.properties": [],
+    "gradlew": [],
+    "gradlew.bat": [],
+    "pmd-ruleset.xml": [],
+    "settings.gradle": [],
+    "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java": [
+      "src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java"
+    ],
+    "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java": [],
+    "src/main/java/com/lantz/mcpserver/controller/McpController.java": [
+      "src/main/java/com/lantz/mcpserver/service/McpService.java"
+    ],
+    "src/main/java/com/lantz/mcpserver/service/McpService.java": [
+      "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"
+    ],
+    "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java": [
+      "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+      "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"
+    ],
+    "src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports": [],
+    "src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java": [
+      "src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java"
+    ],
+    "src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java": [],
+    "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java": [
+      "src/main/java/com/lantz/mcpserver/service/McpService.java"
+    ],
+    "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java": [
+      "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"
+    ],
+    "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java": [
+      "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"
+    ]
+  }
+}

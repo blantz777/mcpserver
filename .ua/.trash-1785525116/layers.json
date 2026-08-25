@@ -1,0 +1,66 @@
+[
+  {
+    "id": "layer:api",
+    "name": "API Layer",
+    "description": "The thin HTTP entry point (McpController) exposing the MCP Streamable HTTP transport at POST/GET /mcp, plus its MockMvc unit tests.",
+    "nodeIds": [
+      "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java"
+    ]
+  },
+  {
+    "id": "layer:service",
+    "name": "Service Layer",
+    "description": "The two transport implementations — McpService (JSON-RPC 2.0 dispatch for the HTTP transport, including SSE) and StdioMcpServer (stdin/stdout JSON-RPC runner) — along with their unit tests.",
+    "nodeIds": [
+      "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+      "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+      "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java"
+    ]
+  },
+  {
+    "id": "layer:extension-point",
+    "name": "Extension Point (McpToolProvider)",
+    "description": "The library's public SAM-interface contract, McpToolProvider, that consuming applications implement to supply tool definitions and get default MCP catalog/dispatch/handshake behavior for free, plus its default-method test suite.",
+    "nodeIds": [
+      "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+      "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java"
+    ]
+  },
+  {
+    "id": "layer:config",
+    "name": "Configuration & Wiring",
+    "description": "Spring Boot auto-configuration (McpAutoConfiguration) that selects the HTTP vs. stdio transport based on classpath and the mcp.server.http property, its test slices, and the AutoConfiguration.imports registration file that activates it.",
+    "nodeIds": [
+      "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+      "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+      "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+    ]
+  },
+  {
+    "id": "layer:infrastructure",
+    "name": "Build Infrastructure",
+    "description": "Gradle build tooling and quality-gate configuration for publishing this java-library artifact (com.lantz:mcpserver) — the Gradle wrapper scripts/jar, build.gradle, settings.gradle, the PMD ruleset, and the analysis tool's ignore-list.",
+    "nodeIds": [
+      "config:build.gradle",
+      "config:pmd-ruleset.xml",
+      "config:settings.gradle",
+      "config:.ua/.understandignore",
+      "file:gradlew",
+      "file:gradlew.bat",
+      "service:gradle/wrapper/gradle-wrapper.jar",
+      "config:gradle/wrapper/gradle-wrapper.properties"
+    ]
+  },
+  {
+    "id": "layer:documentation",
+    "name": "Documentation",
+    "description": "Project documentation covering the library's architecture and integration for internal developers (CLAUDE.md), public-facing usage for consumers (README.md), and an onboarding slide deck.",
+    "nodeIds": [
+      "document:CLAUDE.md",
+      "document:README.md",
+      "document:documentation/mcpserver-intro.pptx"
+    ]
+  }
+]

@@ -1,0 +1,474 @@
+{
+  "scriptCompleted": true,
+  "entryPointCandidates": [
+    {
+      "id": "document:README.md",
+      "score": 5,
+      "name": "README.md",
+      "summary": "Public-facing README for the McpServer Framework covering installation, a quick-start tool implementation walkthrough, core concepts, content block formats, and Streamable HTTP transport details."
+    },
+    {
+      "id": "document:CLAUDE.md",
+      "score": 2,
+      "name": "CLAUDE.md",
+      "summary": "Internal developer reference documenting the mcpserver library's architecture, its five-class source layout, MCP protocol method routing, tool-provider implementation patterns, testing setup, and integration instructions."
+    },
+    {
+      "id": "file:gradlew.bat",
+      "score": 2,
+      "name": "gradlew.bat",
+      "summary": "Windows batch launcher for the Gradle wrapper."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+      "score": 1,
+      "name": "McpAutoConfiguration.java",
+      "summary": "Spring Boot @AutoConfiguration that selects between the HTTP transport (registers McpController + McpService) and the stdio transport (registers StdioMcpServer), based on whether spring-webmvc is on the classpath and the mcp.server.http property."
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+      "score": 1,
+      "name": "StdioMcpServer.java",
+      "summary": "CommandLineRunner implementing the MCP stdio transport — reads newline-delimited JSON-RPC 2.0 messages from stdin, dispatches via the injected McpToolProvider, and writes responses to stdout."
+    }
+  ],
+  "fanInRanking": [
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+      "fanIn": 4,
+      "name": "McpToolProvider.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "fanIn": 4,
+      "name": "McpService.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "fanIn": 3,
+      "name": "McpController.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+      "fanIn": 2,
+      "name": "McpAutoConfiguration.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+      "fanIn": 2,
+      "name": "StdioMcpServer.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+      "fanIn": 1,
+      "name": "McpAutoConfigurationTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+      "fanIn": 1,
+      "name": "McpToolProviderTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+      "fanIn": 1,
+      "name": "McpControllerTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+      "fanIn": 1,
+      "name": "McpServiceTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+      "fanIn": 1,
+      "name": "StdioMcpServerTest.java"
+    },
+    {
+      "id": "config:pmd-ruleset.xml",
+      "fanIn": 1,
+      "name": "pmd-ruleset.xml"
+    },
+    {
+      "id": "config:gradle/wrapper/gradle-wrapper.properties",
+      "fanIn": 1,
+      "name": "gradle-wrapper.properties"
+    },
+    {
+      "id": "file:gradlew",
+      "fanIn": 1,
+      "name": "gradlew"
+    },
+    {
+      "id": "document:README.md",
+      "fanIn": 0,
+      "name": "README.md"
+    },
+    {
+      "id": "document:CLAUDE.md",
+      "fanIn": 0,
+      "name": "CLAUDE.md"
+    },
+    {
+      "id": "config:build.gradle",
+      "fanIn": 0,
+      "name": "build.gradle"
+    },
+    {
+      "id": "config:settings.gradle",
+      "fanIn": 0,
+      "name": "settings.gradle"
+    },
+    {
+      "id": "config:.ua/.understandignore",
+      "fanIn": 0,
+      "name": ".understandignore"
+    },
+    {
+      "id": "document:documentation/mcpserver-intro.pptx",
+      "fanIn": 0,
+      "name": "mcpserver-intro.pptx"
+    },
+    {
+      "id": "service:gradle/wrapper/gradle-wrapper.jar",
+      "fanIn": 0,
+      "name": "gradle-wrapper.jar"
+    }
+  ],
+  "fanOutRanking": [
+    {
+      "id": "document:CLAUDE.md",
+      "fanOut": 5,
+      "name": "CLAUDE.md"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+      "fanOut": 4,
+      "name": "McpAutoConfiguration.java"
+    },
+    {
+      "id": "document:README.md",
+      "fanOut": 3,
+      "name": "README.md"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+      "fanOut": 3,
+      "name": "StdioMcpServer.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "fanOut": 2,
+      "name": "McpController.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "fanOut": 2,
+      "name": "McpService.java"
+    },
+    {
+      "id": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+      "fanOut": 1,
+      "name": "McpToolProvider.java"
+    },
+    {
+      "id": "config:build.gradle",
+      "fanOut": 1,
+      "name": "build.gradle"
+    },
+    {
+      "id": "service:gradle/wrapper/gradle-wrapper.jar",
+      "fanOut": 1,
+      "name": "gradle-wrapper.jar"
+    },
+    {
+      "id": "file:gradlew",
+      "fanOut": 1,
+      "name": "gradlew"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+      "fanOut": 0,
+      "name": "McpAutoConfigurationTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+      "fanOut": 0,
+      "name": "McpToolProviderTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+      "fanOut": 0,
+      "name": "McpControllerTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+      "fanOut": 0,
+      "name": "McpServiceTest.java"
+    },
+    {
+      "id": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+      "fanOut": 0,
+      "name": "StdioMcpServerTest.java"
+    },
+    {
+      "id": "config:pmd-ruleset.xml",
+      "fanOut": 0,
+      "name": "pmd-ruleset.xml"
+    },
+    {
+      "id": "config:settings.gradle",
+      "fanOut": 0,
+      "name": "settings.gradle"
+    },
+    {
+      "id": "config:.ua/.understandignore",
+      "fanOut": 0,
+      "name": ".understandignore"
+    },
+    {
+      "id": "document:documentation/mcpserver-intro.pptx",
+      "fanOut": 0,
+      "name": "mcpserver-intro.pptx"
+    },
+    {
+      "id": "config:gradle/wrapper/gradle-wrapper.properties",
+      "fanOut": 0,
+      "name": "gradle-wrapper.properties"
+    }
+  ],
+  "bfsTraversal": {
+    "startNode": "file:gradlew.bat",
+    "order": [
+      "file:gradlew.bat"
+    ],
+    "depthMap": {
+      "file:gradlew.bat": 0
+    },
+    "byDepth": {
+      "0": [
+        "file:gradlew.bat"
+      ]
+    }
+  },
+  "nonCodeFiles": {
+    "documentation": [
+      {
+        "id": "document:README.md",
+        "name": "README.md",
+        "summary": "Public-facing README for the McpServer Framework covering installation, a quick-start tool implementation walkthrough, core concepts, content block formats, and Streamable HTTP transport details."
+      },
+      {
+        "id": "document:CLAUDE.md",
+        "name": "CLAUDE.md",
+        "summary": "Internal developer reference documenting the mcpserver library's architecture, its five-class source layout, MCP protocol method routing, tool-provider implementation patterns, testing setup, and integration instructions."
+      },
+      {
+        "id": "document:documentation/mcpserver-intro.pptx",
+        "name": "mcpserver-intro.pptx",
+        "summary": "Binary PowerPoint presentation introducing the mcpserver library."
+      }
+    ],
+    "infrastructure": [
+      {
+        "id": "service:gradle/wrapper/gradle-wrapper.jar",
+        "name": "gradle-wrapper.jar",
+        "type": "service",
+        "summary": "Binary Gradle Wrapper bootstrap JAR."
+      }
+    ],
+    "data": [],
+    "config": [
+      {
+        "id": "config:build.gradle",
+        "name": "build.gradle",
+        "summary": "Gradle build script configuring mcpserver as a java-library artifact (com.lantz:mcpserver:1.6.0) targeting Java 21, with Jacoco coverage gate, PMD, Spotless, and maven-publish."
+      },
+      {
+        "id": "config:pmd-ruleset.xml",
+        "name": "pmd-ruleset.xml",
+        "summary": "PMD static analysis ruleset enabling several rule categories with targeted exclusions."
+      },
+      {
+        "id": "config:settings.gradle",
+        "name": "settings.gradle",
+        "summary": "Minimal Gradle settings file declaring the root project name as 'mcpserver'."
+      },
+      {
+        "id": "config:.ua/.understandignore",
+        "name": ".understandignore",
+        "summary": "Ignore-list configuration for the Understand-Anything analysis tool."
+      },
+      {
+        "id": "config:gradle/wrapper/gradle-wrapper.properties",
+        "name": "gradle-wrapper.properties",
+        "summary": "Configures the Gradle Wrapper to use Gradle 9.2.1."
+      },
+      {
+        "id": "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+        "name": "org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+        "summary": "Spring Boot auto-configuration registration file that declares McpAutoConfiguration."
+      }
+    ]
+  },
+  "clusters": [
+    {
+      "nodes": [
+        "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+        "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+        "document:CLAUDE.md",
+        "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+        "file:src/main/java/com/lantz/mcpserver/controller/McpController.java"
+      ],
+      "edgeCount": 8
+    }
+  ],
+  "layers": {
+    "count": 6,
+    "list": [
+      {
+        "id": "layer:api",
+        "name": "API Layer",
+        "description": "The thin HTTP entry point (McpController) exposing the MCP Streamable HTTP transport at POST/GET /mcp, plus its MockMvc unit tests."
+      },
+      {
+        "id": "layer:service",
+        "name": "Service Layer",
+        "description": "The two transport implementations — McpService (JSON-RPC 2.0 dispatch for the HTTP transport, including SSE) and StdioMcpServer (stdin/stdout JSON-RPC runner) — along with their unit tests."
+      },
+      {
+        "id": "layer:extension-point",
+        "name": "Extension Point (McpToolProvider)",
+        "description": "The library's public SAM-interface contract, McpToolProvider, that consuming applications implement to supply tool definitions and get default MCP catalog/dispatch/handshake behavior for free, plus its default-method test suite."
+      },
+      {
+        "id": "layer:config",
+        "name": "Configuration & Wiring",
+        "description": "Spring Boot auto-configuration (McpAutoConfiguration) that selects the HTTP vs. stdio transport based on classpath and the mcp.server.http property, its test slices, and the AutoConfiguration.imports registration file that activates it."
+      },
+      {
+        "id": "layer:infrastructure",
+        "name": "Build Infrastructure",
+        "description": "Gradle build tooling and quality-gate configuration for publishing this java-library artifact."
+      },
+      {
+        "id": "layer:documentation",
+        "name": "Documentation",
+        "description": "Project documentation covering the library's architecture and integration for internal developers, public-facing usage for consumers, and an onboarding slide deck."
+      }
+    ]
+  },
+  "nodeSummaryIndex": {
+    "document:README.md": {
+      "name": "README.md",
+      "type": "document",
+      "summary": "Public-facing README for the McpServer Framework covering installation, a quick-start tool implementation walkthrough, core concepts, content block formats, and Streamable HTTP transport details."
+    },
+    "document:CLAUDE.md": {
+      "name": "CLAUDE.md",
+      "type": "document",
+      "summary": "Internal developer reference documenting the mcpserver library's architecture, its five-class source layout, MCP protocol method routing, tool-provider implementation patterns, testing setup, and integration instructions."
+    },
+    "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java": {
+      "name": "McpAutoConfiguration.java",
+      "type": "file",
+      "summary": "Spring Boot @AutoConfiguration that selects between the HTTP transport (registers McpController + McpService) and the stdio transport (registers StdioMcpServer), based on whether spring-webmvc is on the classpath and the mcp.server.http property."
+    },
+    "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java": {
+      "name": "McpToolProvider.java",
+      "type": "file",
+      "summary": "SAM interface at the heart of the library — consumers implement only toolDefinitions(); default methods derive tool dispatch, the MCP tools/list catalog (cached), the initialize handshake response, and prompts/list/get support from that single list."
+    },
+    "file:src/main/java/com/lantz/mcpserver/controller/McpController.java": {
+      "name": "McpController.java",
+      "type": "file",
+      "summary": "Thin @RestController that exposes the MCP Streamable HTTP transport at /mcp — POST handles all JSON-RPC 2.0 messages (delegating to McpService, with SSE for tools/call) and GET returns 405."
+    },
+    "file:src/main/java/com/lantz/mcpserver/service/McpService.java": {
+      "name": "McpService.java",
+      "type": "file",
+      "summary": "Core JSON-RPC 2.0 dispatch service implementing the MCP Streamable HTTP protocol: initialize, ping, tools/list, tools/call (including SSE streaming), and prompts/list, prompts/get."
+    },
+    "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java": {
+      "name": "StdioMcpServer.java",
+      "type": "file",
+      "summary": "CommandLineRunner implementing the MCP stdio transport — reads newline-delimited JSON-RPC 2.0 messages from stdin, dispatches via the injected McpToolProvider, and writes responses to stdout."
+    },
+    "config:build.gradle": {
+      "name": "build.gradle",
+      "type": "config",
+      "summary": "Gradle build script configuring mcpserver as a java-library artifact (com.lantz:mcpserver:1.6.0) targeting Java 21, with Jacoco coverage gate, PMD, Spotless, and maven-publish."
+    },
+    "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java": {
+      "name": "McpAutoConfigurationTest.java",
+      "type": "file",
+      "summary": "Spring Boot test with two @Nested @SpringBootTest slices verifying McpAutoConfiguration's transport selection."
+    },
+    "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java": {
+      "name": "McpToolProviderTest.java",
+      "type": "file",
+      "summary": "Extensive unit test suite covering McpToolProvider's default methods."
+    },
+    "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java": {
+      "name": "McpControllerTest.java",
+      "type": "file",
+      "summary": "MockMvc-based unit tests for McpController verifying HTTP routing behavior, with McpService mocked."
+    },
+    "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java": {
+      "name": "McpServiceTest.java",
+      "type": "file",
+      "summary": "Unit test suite exercising McpService.handleJsonRpc() and its SSE tools/call path directly against a mocked McpToolProvider."
+    },
+    "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java": {
+      "name": "StdioMcpServerTest.java",
+      "type": "file",
+      "summary": "Unit test suite that simulates stdin/stdout for StdioMcpServer."
+    },
+    "config:pmd-ruleset.xml": {
+      "name": "pmd-ruleset.xml",
+      "type": "config",
+      "summary": "PMD static analysis ruleset enabling several rule categories with targeted exclusions."
+    },
+    "config:settings.gradle": {
+      "name": "settings.gradle",
+      "type": "config",
+      "summary": "Minimal Gradle settings file declaring the root project name as 'mcpserver'."
+    },
+    "config:.ua/.understandignore": {
+      "name": ".understandignore",
+      "type": "config",
+      "summary": "Ignore-list configuration for the Understand-Anything analysis tool."
+    },
+    "document:documentation/mcpserver-intro.pptx": {
+      "name": "mcpserver-intro.pptx",
+      "type": "document",
+      "summary": "Binary PowerPoint presentation introducing the mcpserver library."
+    },
+    "service:gradle/wrapper/gradle-wrapper.jar": {
+      "name": "gradle-wrapper.jar",
+      "type": "service",
+      "summary": "Binary Gradle Wrapper bootstrap JAR."
+    },
+    "config:gradle/wrapper/gradle-wrapper.properties": {
+      "name": "gradle-wrapper.properties",
+      "type": "config",
+      "summary": "Configures the Gradle Wrapper to use Gradle 9.2.1."
+    },
+    "file:gradlew": {
+      "name": "gradlew",
+      "type": "file",
+      "summary": "Unix/Linux shell script entry point for the Gradle Wrapper."
+    },
+    "file:gradlew.bat": {
+      "name": "gradlew.bat",
+      "type": "file",
+      "summary": "Windows batch launcher for the Gradle wrapper."
+    },
+    "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports": {
+      "name": "org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+      "type": "config",
+      "summary": "Spring Boot auto-configuration registration file that declares McpAutoConfiguration."
+    }
+  },
+  "totalNodes": 22,
+  "totalEdges": 23
+}

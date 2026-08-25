@@ -1,0 +1,53 @@
+{
+  "scriptCompleted": true,
+  "stats": {
+    "filesScanned": 22,
+    "filesWithImports": 8,
+    "totalEdges": 13
+  },
+  "importMap": {
+    ".ua/.understandignore": [],
+    "CLAUDE.md": [],
+    "README.md": [],
+    "build.gradle": [],
+    "documentation/mcpserver-intro.pptx": [],
+    "gradle/wrapper/gradle-wrapper.jar": [],
+    "gradle/wrapper/gradle-wrapper.properties": [],
+    "gradlew": [],
+    "gradlew.bat": [],
+    "pmd-ruleset.xml": [],
+    "settings.gradle": [],
+    "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java": [
+      "src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java"
+    ],
+    "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java": [],
+    "src/main/java/com/lantz/mcpserver/controller/McpController.java": [
+      "src/main/java/com/lantz/mcpserver/service/McpService.java"
+    ],
+    "src/main/java/com/lantz/mcpserver/service/McpService.java": [
+      "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"
+    ],
+    "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java": [
+      "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+      "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"
+    ],
+    "src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports": [],
+    "src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java": [
+      "src/main/java/com/lantz/mcpserver/controller/McpController.java",
+      "src/main/java/com/lantz/mcpserver/service/McpService.java",
+      "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java"
+    ],
+    "src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java": [],
+    "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java": [
+      "src/main/java/com/lantz/mcpserver/service/McpService.java"
+    ],
+    "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java": [
+      "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"
+    ],
+    "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java": [
+      "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"
+    ]
+  }
+}

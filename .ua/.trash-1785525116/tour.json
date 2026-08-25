@@ -1,0 +1,88 @@
+[
+  {
+    "order": 1,
+    "title": "Project Overview",
+    "description": "The README introduces mcpserver as a reusable Spring Boot library that adds MCP (Model Context Protocol) tool support to any application without the consumer having to write protocol code or manage JSON-RPC envelopes. It explains the two transports the library supports — HTTP (POST /mcp) and stdio — and how a single property, mcp.server.http, chooses between them. This is the roadmap for the whole tour: everything that follows exists to make that one-line promise true.",
+    "nodeIds": ["document:README.md"]
+  },
+  {
+    "order": 2,
+    "title": "Transport Selection: McpAutoConfiguration",
+    "description": "McpAutoConfiguration is the library's architectural fulcrum: a Spring Boot @AutoConfiguration class that inspects the classpath and the mcp.server.http property to decide which transport to register — McpController plus McpService for HTTP, or StdioMcpServer for stdio. It has the highest fan-out of any source file in the project, since it is the one place that wires together every other class you're about to meet. Understanding this file first makes every subsequent step (the controller, the two services) click into place as 'the thing this file registers'.",
+    "nodeIds": ["file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java"],
+    "languageLesson": "Spring Boot auto-configuration classes typically pair @ConditionalOnClass (classpath detection) with @ConditionalOnProperty (externalized toggles) so a library can silently adapt to whatever environment it's dropped into, without the consumer writing any wiring code."
+  },
+  {
+    "order": 3,
+    "title": "How Spring Boot Finds the Auto-Configuration",
+    "description": "A class annotated @AutoConfiguration does nothing on its own — Spring Boot only loads it if it is registered here, in META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports. This tiny file is the actual activation switch for everything you saw in Step 2: without this one line, McpAutoConfiguration would sit inert in the JAR and a consuming application would get no MCP transport at all.",
+    "nodeIds": ["config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"],
+    "languageLesson": "This imports-file mechanism replaced the older META-INF/spring.factories convention in Spring Boot 2.7+. It's a plain list of fully-qualified class names, one per line — deliberately simpler than the old key=value properties format."
+  },
+  {
+    "order": 4,
+    "title": "The Extension Point: McpToolProvider",
+    "description": "McpToolProvider is the single interface a consuming application implements to add tools to the server — and it is the most depended-upon file in the codebase, imported by both McpService and StdioMcpServer. It is a SAM (single abstract method) interface: you only implement toolDefinitions(), and default methods derive the tools/list catalog, the initialize handshake, dispatch logic, and prompts/list/get support automatically from that one list. This 'implement one method, get a protocol for free' design is the core value proposition of the whole library.",
+    "nodeIds": ["file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"],
+    "languageLesson": "Java interfaces can carry default method bodies, letting a single abstract method (the SAM) drive a whole family of derived behavior. Here the tool catalog built from those defaults is cached in a static ConcurrentHashMap keyed by implementation class, so the JSON representation is computed once per McpToolProvider subtype, not on every request."
+  },
+  {
+    "order": 5,
+    "title": "HTTP Streamable Transport",
+    "description": "McpController and McpService together implement the HTTP transport that Step 2's auto-configuration registers when mcp.server.http=true. McpController is deliberately thin — it exposes POST /mcp and GET /mcp (405) and immediately delegates to McpService, which holds all the actual JSON-RPC 2.0 logic: initialize, ping, tools/list, tools/call (including Server-Sent Events streaming for long-running tool calls), and prompts/list, prompts/get. Both classes depend only on the McpToolProvider from Step 4, which is what lets the transport stay completely decoupled from any particular set of tools.",
+    "nodeIds": ["file:src/main/java/com/lantz/mcpserver/controller/McpController.java", "file:src/main/java/com/lantz/mcpserver/service/McpService.java"],
+    "languageLesson": "The thin-controller pattern keeps HTTP concerns (routing, status codes, headers) separate from protocol logic (JSON-RPC dispatch), so the JSON-RPC handling in McpService can be tested directly without spinning up MockMvc, and reused unchanged if another transport ever needed it."
+  },
+  {
+    "order": 6,
+    "title": "Stdio Transport",
+    "description": "StdioMcpServer is the alternative transport that McpAutoConfiguration registers when mcp.server.http is false or absent — the library's default mode. As a CommandLineRunner, it reads newline-delimited JSON-RPC 2.0 messages from stdin and writes responses to stdout, dispatching through the same McpToolProvider from Step 4 that the HTTP transport uses. Notice it only handles initialize, ping, tools/list, and tools/call — prompts/* and SSE streaming remain HTTP-only, since a stdio pipe has no notion of a separate event-stream channel.",
+    "nodeIds": ["file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java"],
+    "languageLesson": "CommandLineRunner is a Spring Boot hook that executes once the application context is fully initialized, making it a natural fit for a blocking read-loop process rather than a request-driven web endpoint."
+  },
+  {
+    "order": 7,
+    "title": "Internal Architecture Reference",
+    "description": "CLAUDE.md is the internal developer reference that documents everything you've just walked through from a different angle: the five-class source layout, the full MCP protocol method-routing table (which JSON-RPC method is handled by which class), and step-by-step instructions for implementing McpToolProvider in a consuming application. It exists precisely because README.md (Step 1) is written for external consumers, while this document is written for engineers modifying the library itself — a useful pattern to recognize when a project maintains two documentation audiences.",
+    "nodeIds": ["document:CLAUDE.md"]
+  },
+  {
+    "order": 8,
+    "title": "Testing Strategy",
+    "description": "Each production class from Steps 2, 4, 5, and 6 has a dedicated test class: McpAutoConfigurationTest verifies transport selection using two @SpringBootTest slices (HTTP mode and stdio mode), McpToolProviderTest exercises the interface's default methods via lambda implementations, McpControllerTest uses MockMvc with McpService mocked out, and McpServiceTest and StdioMcpServerTest drive the JSON-RPC dispatch logic and stdin/stdout loop directly. Together they enforce the coverage gate you'll see wired into the build in the next step.",
+    "nodeIds": [
+      "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+      "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+      "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+      "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+      "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java"
+    ]
+  },
+  {
+    "order": 9,
+    "title": "Build, Packaging & Quality Gates",
+    "description": "build.gradle configures mcpserver as a java-library artifact (com.lantz:mcpserver:1.6.0) targeting Java 21, published via maven-publish rather than as an executable Spring Boot JAR — consistent with this being a dependency other Spring Boot apps pull in, not a standalone service. It wires up Jacoco to enforce the coverage gate that the tests from Step 8 must satisfy, along with PMD static analysis and Spotless formatting checks, all gated behind the standard `check` task.",
+    "nodeIds": ["config:build.gradle"],
+    "languageLesson": "Gradle's java-library plugin distinguishes 'api' dependencies (exposed transitively to consumers, like this project's Jackson and mcpclient dependencies) from 'compileOnly' dependencies (like spring-webmvc, expected to already exist on the consumer's classpath) — a distinction plain java-application projects don't need to make."
+  },
+  {
+    "order": 10,
+    "title": "Static Analysis Configuration",
+    "description": "pmd-ruleset.xml is the PMD ruleset that build.gradle (Step 9) configures into the quality gate, enabling several static-analysis rule categories with a small set of targeted exclusions. Running PMD as part of `check` means code-quality issues are caught automatically before a new mcpserver version is published, rather than relying purely on code review.",
+    "nodeIds": ["config:pmd-ruleset.xml"],
+    "languageLesson": "PMD rulesets are XML files that enable rule categories (e.g. best practices, code style, design) wholesale and then carve out specific exclusions, which tends to be easier to maintain than hand-picking individual rules one by one."
+  },
+  {
+    "order": 11,
+    "title": "Gradle Wrapper",
+    "description": "gradlew and gradlew.bat are the Unix and Windows entry points for the Gradle Wrapper, which downloads and runs the exact Gradle version pinned in gradle-wrapper.properties (9.2.1) using the bootstrap logic in gradle-wrapper.jar. This is what lets any contributor run `./gradlew build` and get the same build behavior described in CLAUDE.md (Step 7) without first installing Gradle themselves — a small but important piece of making the project's build reproducible.",
+    "nodeIds": ["file:gradlew", "file:gradlew.bat", "config:gradle/wrapper/gradle-wrapper.properties", "service:gradle/wrapper/gradle-wrapper.jar"],
+    "languageLesson": "The Gradle Wrapper pattern — a checked-in launcher script plus a tiny bootstrap JAR — pins the exact build-tool version per project, avoiding 'works on my machine' failures caused by contributors having different Gradle versions installed globally."
+  },
+  {
+    "order": 12,
+    "title": "Onboarding Deck",
+    "description": "Rounding out the documentation set from Steps 1 and 7, mcpserver-intro.pptx is a slide deck introducing the library for onboarding — a lighter-weight, presentation-style complement to the prose in README.md and CLAUDE.md. Having reached this point, you've now seen the library end-to-end: its transport-selection wiring, its single extension point, both transport implementations, its test suite, and the build tooling that packages and quality-gates it for publication.",
+    "nodeIds": ["document:documentation/mcpserver-intro.pptx"]
+  }
+]
