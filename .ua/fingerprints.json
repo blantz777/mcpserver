@@ -1,18 +1,8 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "db6dedc37fbc82740ccb992fc793f90d657ab871",
-  "generatedAt": "2026-07-31T19:11:41.679Z",
+  "gitCommitHash": "c244dc0b9c2ca6e24ff7e49d3e93fc9a94093ff3",
+  "generatedAt": "2026-10-28T16:39:43.894Z",
   "files": {
-    ".ua/.understandignore": {
-      "filePath": ".ua/.understandignore",
-      "contentHash": "9f9c0c44e56d5c316713967d240c943c68b095a90a5aa29568dbf82c6389c9b4",
-      "functions": [],
-      "classes": [],
-      "imports": [],
-      "exports": [],
-      "totalLines": 67,
-      "hasStructuralAnalysis": false
-    },
     "CLAUDE.md": {
       "filePath": "CLAUDE.md",
       "contentHash": "e1b0c82c74d06b893cf50e15375b3fa20e6cefae38654cdc4662743b7a92faf3",
@@ -25,12 +15,12 @@
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "e2f442f3e7cc4f2ed7890278b9735195ae06c9e8e94a4498bb8d3f4e6c8fe224",
+      "contentHash": "76120052235cb318e3248585a8e520a124552e1d1286d1d9747b08aa7791fd05",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 381,
+      "totalLines": 396,
       "hasStructuralAnalysis": true
     },
     "build.gradle": {
@@ -95,7 +85,7 @@
     },
     "pmd-ruleset.xml": {
       "filePath": "pmd-ruleset.xml",
-      "contentHash": "55ee3407a60e756d12981fcec5da5aaa42ca18c3182e24bdbd08caa004771773",
+      "contentHash": "e6d210bc28adbe3b4da102bafa07f1631af45cd896f2c01e62f5de05c2909210",
       "functions": [],
       "classes": [],
       "imports": [],
