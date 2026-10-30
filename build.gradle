@@ -72,14 +72,14 @@ repositories {
 
 // Explicit versions — libraries must not rely on BOM version management in
 // published metadata (the POM would contain versionless dependencies).
-// Aligned with the versions Spring Boot 3.5.3 selects.
+// Aligned with the versions Spring Boot 3.5.16 selects.
 ext {
-    springVersion   = '6.2.8'
-    jacksonVersion  = '2.18.3'
-    slf4jVersion    = '2.0.16'
-    springBootVersion = '3.5.3'
-    junitVersion    = '5.11.4'
-    mockitoVersion  = '5.14.2'
+    springVersion   = '6.2.19'
+    jacksonVersion  = '2.21.4'
+    slf4jVersion    = '2.0.18'
+    springBootVersion = '3.5.16'
+    junitVersion    = '5.12.2'
+    mockitoVersion  = '5.17.0'
 }
 
 dependencies {
@@ -107,7 +107,7 @@ dependencies {
     testImplementation "org.springframework.boot:spring-boot-starter-web:${springBootVersion}"
     testImplementation "org.springframework.boot:spring-boot-starter-test:${springBootVersion}"
     testImplementation "org.mockito:mockito-core:${mockitoVersion}"
-    testRuntimeOnly    "org.junit.platform:junit-platform-launcher:1.11.4"
+    testRuntimeOnly    "org.junit.platform:junit-platform-launcher:1.12.2"
 }
 
 tasks.named('test') {
