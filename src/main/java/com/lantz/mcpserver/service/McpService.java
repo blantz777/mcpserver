@@ -1,52 +1,82 @@
 package com.lantz.mcpserver.service;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.mcpserver.config.McpToolProvider;
+import io.modelcontextprotocol.server.McpServer;
+import io.modelcontextprotocol.server.McpSyncServer;
+import io.modelcontextprotocol.server.transport.DefaultServerTransportSecurityValidator;
+import io.modelcontextprotocol.server.transport.HttpServletStreamableServerTransportProvider;
+import io.modelcontextprotocol.server.transport.ServerHttpHeaderValidator;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.io.PrintWriter;
-import java.util.UUID;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseEntity;
 
 /**
- * JSON-RPC 2.0 dispatch logic for the MCP Streamable HTTP transport.
+ * MCP Streamable HTTP server, built on the official MCP Java SDK.
  *
- * <p>Handles all MCP method routing and response envelope construction. {@link
- * com.lantz.mcpserver.controller.McpController} is a thin HTTP entry point that delegates every
- * request here; all protocol logic lives in this class.
- *
- * <p><b>JSON-RPC methods handled</b>
+ * <p>Owns an SDK {@link HttpServletStreamableServerTransportProvider} plus the {@link
+ * McpSyncServer} built on it from the {@link McpToolProvider} (see {@link McpToolBridge}). {@link
+ * com.lantz.mcpserver.controller.McpController} hands every {@code POST}/{@code DELETE /mcp} to
+ * {@link #handle}. The SDK implements the protocol:
  *
  * <ul>
- *   <li>{@code initialize} — protocol handshake; assigns {@code Mcp-Session-Id}
- *   <li>{@code notifications/*} — client notifications (no {@code id} → 202 No Content)
- *   <li>{@code ping} — liveness check
- *   <li>{@code tools/list} — delegates to {@link McpToolProvider#getToolInfo()}
- *   <li>{@code tools/call} — delegates to {@link McpToolProvider#dispatchToolCall}; returns SSE
- *       stream with keepalives when the client requests {@code text/event-stream}
- *   <li>{@code prompts/list} — delegates to {@link McpToolProvider#getPromptInfo()}
- *   <li>{@code prompts/get} — delegates to {@link McpToolProvider#getPrompt}
- *   <li>unknown method — JSON-RPC error {@code -32601}
+ *   <li>{@code initialize} with protocol-version negotiation (2025-03-26, 2025-06-18, 2025-11-25 —
+ *       the versions that define Streamable HTTP) and a server-generated {@code Mcp-Session-Id}
+ *   <li>session validation — a request without {@code Mcp-Session-Id} is rejected with 400, one
+ *       with an unknown or expired id with 404 (clients then re-initialize); {@code DELETE} ends a
+ *       session
+ *   <li>{@code Accept} must list both {@code application/json} and {@code text/event-stream}; the
+ *       body must be {@code application/json} (415 otherwise)
+ *   <li>every request is answered on an SSE stream; notifications and responses get 202
+ * </ul>
+ *
+ * <p>On top of the SDK this class adds:
+ *
+ * <ul>
+ *   <li><b>Origin validation</b> (DNS-rebinding protection): a request without {@code Origin}, or
+ *       with a loopback origin ({@code localhost}, {@code 127.0.0.1}, {@code [::1]}, any port, http
+ *       or https), is accepted; any other origin must be on the {@code mcp.server.allowed-origins}
+ *       list, otherwise the request is rejected with 403. An entry may use a wildcard port ({@code
+ *       http://host:*}); a single {@code *} entry disables the check.
+ *   <li><b>SSE keepalive</b> — see {@link SseKeepAliveResponse}: the stream is committed at once
+ *       and a comment is written every {@value #KEEPALIVE_SECS}s while a tool runs.
  * </ul>
  */
-public class McpService {
+public class McpService implements AutoCloseable {
 
-  private static final Logger log = LoggerFactory.getLogger(McpService.class);
+  /** Interval between SSE keepalive comments while a request is being handled. */
+  public static final long KEEPALIVE_SECS = 15L;
 
-  /** Interval between SSE keepalive comments while a tool is running. */
-  static final long KEEPALIVE_SECS = 15L;
+  /**
+   * How often idle sessions are evicted; a session is evicted after one to two intervals without a
+   * request, and its client then gets 404 and must re-initialize. Generous (the SDK default is 30
+   * minutes) because long-lived interactive clients such as Claude Code may idle for hours, and a
+   * session costs only a few objects.
+   */
+  public static final Duration SESSION_SWEEP_INTERVAL = Duration.ofHours(12);
 
-  /** Daemon scheduler shared across all SSE tool invocations. */
+  /** Origins always accepted: the loopback host names, on any port, over http or https. */
+  public static final List<String> LOOPBACK_ORIGINS =
+      List.of(
+          "http://localhost:*",
+          "https://localhost:*",
+          "http://127.0.0.1:*",
+          "https://127.0.0.1:*",
+          "http://[::1]:*",
+          "https://[::1]:*");
+
+  /** Daemon scheduler shared by all keepalive tasks. */
   private static final ScheduledExecutorService KEEPALIVE_SCHEDULER =
       Executors.newSingleThreadScheduledExecutor(
           r -> {
@@ -55,250 +85,261 @@ public class McpService {
             return thread;
           });
 
-  private final McpToolProvider tools;
-  private final ObjectMapper mapper = new ObjectMapper();
+  /** Largest request body accepted when session recovery has to buffer it (the SDK's limit). */
+  static final int MAX_BODY_BYTES = 16 * 1024 * 1024;
+
+  private static final String POST = "POST";
+
+  private static final Logger log = LoggerFactory.getLogger(McpService.class);
+
+  private static final String INITIALIZE_JSON =
+      "{\"jsonrpc\":\"2.0\",\"id\":\"session-recovery\",\"method\":\"initialize\",\"params\":{"
+          + "\"protocolVersion\":\""
+          + McpToolProvider.PROTOCOL_VERSION
+          + "\",\"capabilities\":{},"
+          + "\"clientInfo\":{\"name\":\"recovered-session\",\"version\":\"0\"}}}";
+
+  private static final String INITIALIZED_JSON =
+      "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}";
+
+  private final HttpServletStreamableServerTransportProvider transport;
+  private final McpSyncServer server;
+  private final Duration keepAliveInterval;
+  private final boolean sessionRecovery;
+
+  /** Session recovery: client-held (unknown) session id → the server session created for it. */
+  private final Map<String, String> recoveredSessions = new ConcurrentHashMap<>();
+
+  private final Object recoveryLock = new Object();
 
   /**
-   * Creates a service backed by the given tool provider.
+   * Creates a service that accepts only loopback (or absent) {@code Origin} headers.
    *
-   * @param tools the {@link McpToolProvider} whose tools are exposed over the MCP protocol
+   * @param tools the {@link McpToolProvider} whose tools are exposed over MCP
    */
   public McpService(final McpToolProvider tools) {
-    this.tools = tools;
+    this(tools, List.of());
   }
 
-  // ── Entry point ───────────────────────────────────────────────────────────
+  /**
+   * Creates a service.
+   *
+   * @param tools the {@link McpToolProvider} whose tools are exposed over MCP
+   * @param allowedOrigins extra allowed {@code Origin} values (beyond {@link #LOOPBACK_ORIGINS});
+   *     {@code "*"} allows any origin
+   */
+  public McpService(final McpToolProvider tools, final List<String> allowedOrigins) {
+    this(tools, allowedOrigins, false);
+  }
 
   /**
-   * Dispatches a JSON-RPC 2.0 request to the appropriate handler.
+   * Creates a service.
    *
-   * <p>Notifications (requests without an {@code id} field) return 202 No Content. All other
-   * requests are dispatched by method name and return a JSON-RPC result or error envelope.
-   *
-   * @param body the JSON-RPC request body
-   * @param sessionId optional {@code Mcp-Session-Id} from a prior {@code initialize} call
-   * @return a JSON-RPC 2.0 response envelope, or 202 No Content for notifications
+   * @param tools the {@link McpToolProvider} whose tools are exposed over MCP
+   * @param allowedOrigins extra allowed {@code Origin} values (beyond {@link #LOOPBACK_ORIGINS});
+   *     {@code "*"} allows any origin
+   * @param sessionRecovery when {@code true}, a request carrying an unknown {@code Mcp-Session-Id}
+   *     (e.g. one issued before a server restart) is served on a session created for it instead of
+   *     being rejected with 404 — see {@link #handle}
    */
-  public ResponseEntity<ObjectNode> handleJsonRpc(final JsonNode body, final String sessionId) {
-    final String method = body.path("method").asText("");
-    final JsonNode idNode = body.path("id");
+  public McpService(
+      final McpToolProvider tools,
+      final List<String> allowedOrigins,
+      final boolean sessionRecovery) {
+    this(tools, allowedOrigins, sessionRecovery, Duration.ofSeconds(KEEPALIVE_SECS));
+  }
 
-    log.debug("MCP {} id={} session={}", method, idNode, sessionId);
+  /**
+   * Creates a service with a custom keepalive interval (for tests).
+   *
+   * @param tools the tool provider
+   * @param allowedOrigins extra allowed origins
+   * @param sessionRecovery whether unknown session ids are recovered
+   * @param keepAliveInterval the time between SSE keepalive comments
+   */
+  McpService(
+      final McpToolProvider tools,
+      final List<String> allowedOrigins,
+      final boolean sessionRecovery,
+      final Duration keepAliveInterval) {
+    this.keepAliveInterval = keepAliveInterval;
+    this.sessionRecovery = sessionRecovery;
+    this.transport =
+        HttpServletStreamableServerTransportProvider.builder()
+            .jsonMapper(McpToolBridge.JSON)
+            .mcpEndpoint("/mcp")
+            .httpHeaderValidator(originValidator(allowedOrigins))
+            // No GET listening stream is offered (GET /mcp is 405), so there is nothing for the
+            // SDK's own ping scheduler to keep alive; request streams use SseKeepAliveResponse.
+            .keepAliveInterval(null)
+            .sessionSweepInterval(SESSION_SWEEP_INTERVAL)
+            .build();
+    this.server = new McpToolBridge(tools, "mcp:").build(McpServer.sync(transport));
+  }
 
-    // Notifications have no "id" — 202 No Content, no body
-    final ResponseEntity<ObjectNode> response;
-    if (idNode.isMissingNode() || idNode.isNull()) {
-      response = ResponseEntity.accepted().build();
+  /**
+   * Builds the {@code Origin} validator: loopback origins plus {@code allowedOrigins}; requests
+   * without an {@code Origin} header always pass.
+   *
+   * @param allowedOrigins extra allowed origins; {@code "*"} disables the check
+   * @return the validator
+   */
+  static ServerHttpHeaderValidator originValidator(final List<String> allowedOrigins) {
+    final List<String> extra = new ArrayList<>();
+    for (final String origin : allowedOrigins) {
+      if (origin != null && !origin.isBlank()) {
+        extra.add(origin.strip());
+      }
+    }
+    final ServerHttpHeaderValidator validator;
+    if (extra.contains("*")) {
+      validator = ServerHttpHeaderValidator.NOOP;
     } else {
-      response =
-          switch (method) {
-            case "initialize" -> handleInitialize(idNode, body);
-            case "ping" -> success(idNode, mapper.createObjectNode());
-            case "tools/list" -> success(idNode, tools.getToolInfo());
-            case "tools/call" -> handleToolsCall(idNode, body, sessionId);
-            case "prompts/list" -> success(idNode, tools.getPromptInfo());
-            case "prompts/get" -> handlePromptsGet(idNode, body);
-            default -> jsonRpcError(idNode, -32601, "Method not found: " + method);
-          };
+      validator =
+          DefaultServerTransportSecurityValidator.builder()
+              .allowedOrigins(LOOPBACK_ORIGINS)
+              .allowedOrigins(extra)
+              .build();
     }
-    return response;
+    return validator;
   }
 
   /**
-   * Handles a {@code tools/call} request via a Server-Sent Events stream, writing directly to
-   * {@link HttpServletResponse} on the calling thread.
+   * Handles one HTTP request to the MCP endpoint ({@code POST} or {@code DELETE}).
    *
-   * <p>Writing directly avoids the SseEmitter async-context race where events fired immediately
-   * after the emitter is returned (e.g. per-chunk headings) are silently dropped because Spring
-   * hasn't committed the response headers yet.
+   * <p>Transport-level errors (missing or unknown session, bad {@code Accept} or {@code
+   * Content-Type}, forbidden {@code Origin}, unparseable body) are answered with a JSON-RPC error
+   * object — see {@link JsonRpcErrorResponse}.
    *
-   * <p>Keepalive comments are sent from a background scheduler thread; progress notifications and
-   * the final result are written from the calling thread, so any thread-local progress context
-   * installed by the tool provider remains visible throughout the tool call.
+   * <p>With session recovery on, a {@code POST} whose {@code Mcp-Session-Id} the server does not
+   * know is not rejected: the server runs an internal {@code initialize} (latest protocol version,
+   * empty client capabilities) and {@code notifications/initialized}, remembers the new session
+   * under the client's id, logs a WARN once, and replays the request on it. Later requests with
+   * that id go to the same session; a {@code DELETE} ends it. A request without the header is still
+   * rejected with 400. Only the SDK's public HTTP behaviour is used — no SDK internals.
    *
-   * @param body the full JSON-RPC request body (must have {@code method: "tools/call"})
-   * @param sessionId optional {@code Mcp-Session-Id} from a prior {@code initialize} call
-   * @param httpResp the HTTP response to write the SSE stream into
-   * @throws IOException if writing the SSE stream to the response fails
+   * @param request the servlet request
+   * @param response the servlet response
+   * @throws ServletException if the SDK transport fails
+   * @throws IOException if reading the request or writing the response fails
    */
-  public void handleToolsCallSse(
-      final JsonNode body, final String sessionId, final HttpServletResponse httpResp)
-      throws IOException {
-    final JsonNode idNode = body.path("id");
-    final JsonNode params = body.path("params");
-    final String tool = params.path("name").asText("");
+  public void handle(final HttpServletRequest request, final HttpServletResponse response)
+      throws ServletException, IOException {
+    final String clientId = request.getHeader(SessionRequest.SESSION_HEADER);
+    if (!sessionRecovery || clientId == null || clientId.isBlank()) {
+      dispatch(request, response).finish();
+    } else if (POST.equalsIgnoreCase(request.getMethod())) {
+      postWithRecovery(request, response, clientId);
+    } else {
+      // DELETE (the only other method routed here) ends the session the client id stands for.
+      final String serverId = recoveredSessions.getOrDefault(clientId, clientId);
+      recoveredSessions.remove(clientId);
+      dispatch(new SessionRequest(request, serverId, null), response).finish();
+    }
+  }
 
-    final JsonNode tokenNode = params.path("_meta").path("progressToken");
-    final String progressToken =
-        (tokenNode.isMissingNode() || tokenNode.isNull())
-            ? UUID.randomUUID().toString()
-            : tokenNode.asText();
-
-    log.info("MCP tools/call (SSE) tool='{}' session={}", tool, sessionId);
-
-    httpResp.setContentType("text/event-stream");
-    httpResp.setCharacterEncoding("UTF-8");
-    httpResp.setHeader("Cache-Control", "no-cache");
-    httpResp.setHeader("X-Accel-Buffering", "no");
-
-    final PrintWriter writer = httpResp.getWriter();
-    final Object writeLock = new Object();
-
-    // Flush headers immediately so the client sees the SSE stream start
-    // before any data events arrive.
-    writer.write(": stream-start\n\n");
-    writer.flush();
-
-    final ScheduledFuture<?> ping =
-        KEEPALIVE_SCHEDULER.scheduleAtFixedRate(
-            () -> {
-              synchronized (writeLock) {
-                writer.write(": keepalive\n\n");
-                writer.flush();
-              }
-            },
-            KEEPALIVE_SECS,
-            KEEPALIVE_SECS,
-            TimeUnit.SECONDS);
-
-    tools.onToolCallProgress(msg -> sendProgress(writer, writeLock, progressToken, msg));
+  /** Runs one request through the SDK; the returned wrapper still holds back any error. */
+  private JsonRpcErrorResponse dispatch(
+      final HttpServletRequest request, final HttpServletResponse response)
+      throws ServletException, IOException {
+    final JsonRpcErrorResponse errors = new JsonRpcErrorResponse(response);
+    final SseKeepAliveResponse wrapped =
+        new SseKeepAliveResponse(errors, KEEPALIVE_SCHEDULER, keepAliveInterval);
     try {
-      final ObjectNode toolResult = executeToolCall(params, sessionId);
-      final ObjectNode response = jsonRpcResult(idNode, toolResult);
-      synchronized (writeLock) {
-        writer.write("data: " + mapper.writeValueAsString(response) + "\n\n");
-        writer.flush();
-      }
+      // For POST the SDK blocks until the response stream has been completed.
+      transport.service(request, wrapped);
     } finally {
-      tools.onToolCallProgress(null);
-      ping.cancel(false);
+      wrapped.stopKeepAlive();
     }
+    return errors;
   }
 
-  /**
-   * Emits a single MCP {@code notifications/progress} event directly to the writer. Errors are
-   * swallowed — a disconnected client should not abort the tool.
-   */
-  private void sendProgress(
-      final PrintWriter writer,
-      final Object writeLock,
-      final String progressToken,
-      final String message) {
-    try {
-      final ObjectNode params = mapper.createObjectNode();
-      params.put("progressToken", progressToken);
-      params.put("progress", 0);
-      params.put("message", message);
-      final ObjectNode notification = mapper.createObjectNode();
-      notification.put("jsonrpc", "2.0");
-      notification.put("method", "notifications/progress");
-      notification.set("params", params);
-      synchronized (writeLock) {
-        writer.write("data: " + mapper.writeValueAsString(notification) + "\n\n");
-        writer.flush();
+  private void postWithRecovery(
+      final HttpServletRequest request, final HttpServletResponse response, final String clientId)
+      throws ServletException, IOException {
+    final byte[] body = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
+    JsonRpcErrorResponse outcome;
+    if (body.length > MAX_BODY_BYTES) {
+      outcome = new JsonRpcErrorResponse(response);
+      outcome.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
+    } else {
+      final String serverId = recoveredSessions.getOrDefault(clientId, clientId);
+      outcome = dispatch(new SessionRequest(request, serverId, body), response);
+      if (outcome.errorStatus() == HttpServletResponse.SC_NOT_FOUND) {
+        final String recovered = recover(request, response, clientId, serverId);
+        if (recovered != null) {
+          response.reset(); // nothing was committed: the error was held back
+          outcome = dispatch(new SessionRequest(request, recovered, body), response);
+        }
       }
-    } catch (Exception ignored) {
     }
-  }
-
-  // ── JSON-RPC method handlers ──────────────────────────────────────────────
-
-  private ResponseEntity<ObjectNode> handleInitialize(final JsonNode idNode, final JsonNode body) {
-    final String clientName = body.path("params").path("clientInfo").path("name").asText("unknown");
-    log.info(
-        "MCP initialize — client='{}' protocolVersion='{}'",
-        clientName,
-        body.path("params").path("protocolVersion").asText(McpToolProvider.PROTOCOL_VERSION));
-
-    final HttpHeaders headers = new HttpHeaders();
-    headers.set("Mcp-Session-Id", UUID.randomUUID().toString());
-
-    return ResponseEntity.ok()
-        .headers(headers)
-        .body(jsonRpcResult(idNode, tools.buildInitializeResult(body)));
-  }
-
-  private ResponseEntity<ObjectNode> handlePromptsGet(final JsonNode idNode, final JsonNode body) {
-    final JsonNode params = body.path("params");
-    final String name = params.path("name").asText("");
-    final JsonNode args = params.path("arguments");
-    ResponseEntity<ObjectNode>
-        result; // NOPMD - LocalVariableCouldBeFinal: Java prohibits final on try-catch blank
-    // variable
-    try {
-      result = success(idNode, tools.getPrompt(name, args));
-    } catch (IllegalArgumentException e) {
-      result = jsonRpcError(idNode, -32602, e.getMessage());
-    }
-    return result;
-  }
-
-  private ResponseEntity<ObjectNode> handleToolsCall(
-      final JsonNode idNode, final JsonNode body, final String sessionId) {
-    return success(idNode, executeToolCall(body.path("params"), sessionId));
+    outcome.finish();
   }
 
   /**
-   * Executes a {@code tools/call} dispatch and returns the content/isError result node. Shared by
-   * the synchronous and SSE paths.
+   * Creates a server session standing in for the unknown client session {@code clientId}.
+   *
+   * @return the new server session id, or {@code null} if the internal initialize failed
    */
-  private ObjectNode executeToolCall(final JsonNode params, final String sessionId) {
-    final String toolName = params.path("name").asText("");
-    final JsonNode arguments = params.path("arguments");
-    final String memoryKey =
-        (sessionId != null && !sessionId.isBlank())
-            ? "mcp:" + sessionId
-            : "mcp:" + UUID.randomUUID();
-
-    ArrayNode content = null;
-    String errorMessage = null;
-    try {
-      content = tools.dispatchToolCall(toolName, arguments, memoryKey);
-    } catch (Exception e) {
-      log.error("MCP tool '{}' threw: {}", toolName, e.getMessage(), e);
-      errorMessage = e.getMessage();
+  private String recover(
+      final HttpServletRequest request,
+      final HttpServletResponse response,
+      final String clientId,
+      final String failedId)
+      throws ServletException, IOException {
+    synchronized (recoveryLock) {
+      String serverId = recoveredSessions.get(clientId);
+      if (serverId == null || serverId.equals(failedId)) { // else: recovered by another request
+        final CapturingResponse init = new CapturingResponse(response);
+        final Charset charset = charsetOf(request);
+        transport.service(
+            new SessionRequest(request, null, INITIALIZE_JSON.getBytes(charset)), init);
+        // The SDK sets the session header only on a successful initialize.
+        serverId = init.getHeader(SessionRequest.SESSION_HEADER);
+        if (serverId != null) {
+          transport.service(
+              new SessionRequest(request, serverId, INITIALIZED_JSON.getBytes(charset)),
+              new CapturingResponse(response));
+          recoveredSessions.put(clientId, serverId);
+          log.warn(
+              "MCP session '{}' is unknown (server restarted or session expired); serving it on"
+                  + " new session {} (mcp.server.session-recovery=true)",
+              printable(clientId),
+              serverId);
+        } else {
+          log.error(
+              "MCP session recovery failed: internal initialize returned {}", init.getStatus());
+          serverId = null; // NOPMD - NullAssignment: null signals "not recovered" to the caller
+        }
+      }
+      return serverId;
     }
-    final boolean isError = (errorMessage != null);
-    final ArrayNode finalContent =
-        (content != null)
-            ? content
-            : mapper
-                .createArrayNode()
-                .add(
-                    mapper
-                        .createObjectNode()
-                        .put("type", "text")
-                        .put("text", "Tool execution failed: " + errorMessage));
-
-    final ObjectNode result = mapper.createObjectNode();
-    result.set("content", finalContent);
-    result.put("isError", isError); // NOPMD - isError is effectively final (set once via ternary)
-    return result;
   }
 
-  // ── JSON-RPC envelope helpers ─────────────────────────────────────────────
-
-  private ResponseEntity<ObjectNode> success(final JsonNode idNode, final ObjectNode result) {
-    return ResponseEntity.ok(jsonRpcResult(idNode, result));
+  /** The charset the SDK will decode a replayed body with (that of the client's request). */
+  private static Charset charsetOf(final HttpServletRequest request) {
+    final String encoding = request.getCharacterEncoding();
+    return encoding == null ? StandardCharsets.UTF_8 : Charset.forName(encoding);
   }
 
-  ObjectNode jsonRpcResult(final JsonNode idNode, final ObjectNode result) {
-    final ObjectNode response = mapper.createObjectNode();
-    response.put("jsonrpc", "2.0");
-    response.set("id", idNode);
-    response.set("result", result);
-    return response;
+  /** A client-supplied id made safe for a log line. */
+  private static String printable(final String clientId) {
+    final String safe = clientId.replaceAll("[^A-Za-z0-9._:-]", "_");
+    return safe.length() > 80 ? safe.substring(0, 80) : safe;
   }
 
-  private ResponseEntity<ObjectNode> jsonRpcError(
-      final JsonNode idNode, final int code, final String message) {
-    final ObjectNode error = mapper.createObjectNode();
-    error.put("code", code);
-    error.put("message", message);
-    final ObjectNode response = mapper.createObjectNode();
-    response.put("jsonrpc", "2.0");
-    response.set("id", idNode);
-    response.set("error", error);
-    return ResponseEntity.ok(response);
+  /**
+   * Returns how many client session ids are currently served on recovered sessions.
+   *
+   * @return the number of recovered sessions
+   */
+  int recoveredSessionCount() {
+    return recoveredSessions.size();
+  }
+
+  /** Closes all sessions and stops the SDK server. */
+  @Override
+  public void close() {
+    server.closeGracefully();
   }
 }

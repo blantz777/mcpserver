@@ -52,7 +52,7 @@ tasks.named('pmdTest') { enabled = false }
 tasks.named('pmdMain') { mustRunAfter test }
 
 group = 'com.lantz'
-version = '1.6.0'
+version = '2.1.0'
 
 java {
 //    toolchain {
@@ -80,6 +80,12 @@ ext {
     springBootVersion = '3.5.16'
     junitVersion    = '5.12.2'
     mockitoVersion  = '5.17.0'
+    // Official MCP Java SDK. 2.1.0 is the newest GA release (2.2.0-M* are milestones). mcp-core
+    // has no JSON binding of its own; mcp-json-jackson2 binds it to Jackson 2 (the 'mcp' bundle
+    // artifact would pull in Jackson 3, which Spring Boot 3.5 does not use).
+    mcpSdkVersion   = '2.1.0'
+    // Test-only: the client Ai-router's mcpclient uses to talk to MCP servers over HTTP.
+    langchain4jVersion = '1.21.0-beta31'
 }
 
 dependencies {
@@ -99,14 +105,20 @@ dependencies {
     // Jackson is part of the public API (ArrayNode/ObjectNode in McpToolProvider).
     api "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}"
 
-    // ToolDefinition, ToolParameter, ToolExecutor — shared pojos defined in mcpclient.
+    // ToolDefinition, ToolParameter, ToolExecutor — shared tool model defined in mcp-api.
     // Declared as 'api' so consumers of mcpserver get these types transitively.
-    api 'com.lantz:mcpclient:1.0.0'
+    api 'com.lantz:mcp-api:1.0.0'
+
+    // MCP protocol engine: JSON-RPC, lifecycle/version negotiation, sessions, Streamable HTTP
+    // (servlet) and stdio transports. Implementation detail — no SDK type is in the public API.
+    implementation "io.modelcontextprotocol.sdk:mcp-core:${mcpSdkVersion}"
+    implementation "io.modelcontextprotocol.sdk:mcp-json-jackson2:${mcpSdkVersion}"
 
     // ── Test ──────────────────────────────────────────────────────────────────
     testImplementation "org.springframework.boot:spring-boot-starter-web:${springBootVersion}"
     testImplementation "org.springframework.boot:spring-boot-starter-test:${springBootVersion}"
     testImplementation "org.mockito:mockito-core:${mockitoVersion}"
+    testImplementation "dev.langchain4j:langchain4j-mcp:${langchain4jVersion}"
     testRuntimeOnly    "org.junit.platform:junit-platform-launcher:1.12.2"
 }
 
@@ -166,8 +178,8 @@ publishing {
 
             pom {
                 name        = 'MCP Server Library'
-                description = 'Reusable Spring MVC MCP (Model Context Protocol) server — ' +
-                              'JSON-RPC 2.0 / Streamable HTTP transport'
+                description = 'Reusable Spring MVC MCP (Model Context Protocol) server built on ' +
+                              'the official MCP Java SDK — Streamable HTTP and stdio transports'
             }
         }
     }

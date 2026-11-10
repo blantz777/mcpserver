@@ -1,2062 +1,2728 @@
 {
-  "version": "1.0.0",
-  "project": {
-    "name": "mcpserver",
-    "languages": [
-      "java",
-      "markdown",
-      "gradle",
-      "xml",
-      "properties",
-      "batch"
-    ],
-    "frameworks": [
-      "Spring Boot",
-      "Jakarta"
-    ],
-    "description": "Reusable Spring Boot library implementing the MCP (Model Context Protocol) Streamable HTTP and stdio transport, with JSON-RPC 2.0 routing. Tool logic is supplied by consuming applications via the McpToolProvider extension point.",
-    "analyzedAt": "2026-10-28T16:39:37.777Z",
-    "gitCommitHash": "c244dc0b9c2ca6e24ff7e49d3e93fc9a94093ff3"
+ "version": "1.0.0",
+ "project": {
+  "name": "mcpserver",
+  "languages": [
+   "batch",
+   "gradle",
+   "java",
+   "markdown",
+   "properties",
+   "xml"
+  ],
+  "frameworks": [
+   "Spring Boot",
+   "Jakarta",
+   "MCP Java SDK",
+   "JUnit"
+  ],
+  "description": "Reusable Spring Boot library that turns an application into an MCP (Model Context Protocol) server over Streamable HTTP and stdio, built on the official MCP Java SDK 2.1.0; tool logic is supplied by consuming applications via the McpToolProvider extension point.",
+  "analyzedAt": "2026-11-09T21:06:33Z",
+  "gitCommitHash": "e290da7f8b0a62d7018a5965aa638888cb15b6ad"
+ },
+ "nodes": [
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "type": "file",
+   "name": "McpAutoConfiguration.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "summary": "Spring Boot auto-configuration that selects the MCP transport: registers McpService and McpController (Streamable HTTP at /mcp) in servlet web apps, or StdioMcpServer when Spring MVC is absent or mcp.server.http=false; both require a McpToolProvider bean.",
+   "tags": [
+    "config",
+    "entry-point",
+    "factory",
+    "spring-boot",
+    "auto-configuration",
+    "tested"
+   ],
+   "complexity": "moderate",
+   "lineRange": "Uses separate nested @Configuration classes and an AnyNestedCondition so Spring never loads @Bean return types whose classes are missing from the classpath."
   },
-  "nodes": [
-    {
-      "id": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "type": "file",
-      "name": "McpAutoConfiguration.java",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "summary": "Spring Boot @AutoConfiguration that selects between the HTTP transport (registers McpController + McpService) and the stdio transport (registers StdioMcpServer), based on whether spring-webmvc is on the classpath and the mcp.server.http property.",
-      "tags": [
-        "entry-point",
-        "auto-configuration",
-        "conditional-beans",
-        "transport-selection",
-        "spring-boot",
-        "tested"
-      ],
-      "complexity": "moderate",
-      "languageNotes": "Uses two separate nested @Configuration classes so Spring never evaluates a @Bean method's return type when the corresponding class is absent from the classpath; stdio activation is expressed via a custom AnyNestedCondition (StdioActiveCondition)."
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
-      "type": "class",
-      "name": "McpAutoConfiguration",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "lineRange": [
-        38,
-        103
-      ],
-      "summary": "Auto-configuration entry point whose nested WebMcpConfiguration and StdioMcpConfiguration classes conditionally register the McpService/McpController bean pair or the StdioMcpServer bean, requiring an McpToolProvider bean in either case.",
-      "tags": [
-        "auto-configuration",
-        "conditional-beans",
-        "spring-boot",
-        "transport-selection"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "type": "file",
-      "name": "McpController.java",
-      "filePath": "src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "summary": "Thin @RestController that exposes the MCP Streamable HTTP transport at /mcp — POST handles all JSON-RPC 2.0 messages (delegating to McpService, with SSE for tools/call) and GET returns 405 since there is no SSE subsidiary channel.",
-      "tags": [
-        "api-handler",
-        "rest-controller",
-        "http-transport",
-        "json-rpc",
-        "entry-point",
-        "tested"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpserver/controller/McpController.java:McpController",
-      "type": "class",
-      "name": "McpController",
-      "filePath": "src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "lineRange": [
-        32,
-        99
-      ],
-      "summary": "REST controller mapped to /mcp that delegates all JSON-RPC dispatch and protocol logic to an injected McpService, choosing between plain JSON and SSE streaming based on the Accept header and method name.",
-      "tags": [
-        "rest-controller",
-        "api-handler",
-        "http-transport"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/controller/McpController.java:handleJsonRpc",
-      "type": "function",
-      "name": "handleJsonRpc",
-      "filePath": "src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "lineRange": [
-        63,
-        85
-      ],
-      "summary": "Main JSON-RPC 2.0 POST /mcp handler; routes tools/call requests with an SSE-accepting client to McpService.handleToolsCallSse (writing directly to the HTTP response) and all other requests to McpService.handleJsonRpc.",
-      "tags": [
-        "api-handler",
-        "json-rpc",
-        "sse",
-        "routing"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/controller/McpController.java:noSseChannel",
-      "type": "function",
-      "name": "noSseChannel",
-      "filePath": "src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "lineRange": [
-        95,
-        98
-      ],
-      "summary": "GET /mcp handler that returns HTTP 405 Method Not Allowed, signaling to MCP clients that this server has no persistent SSE subsidiary channel.",
-      "tags": [
-        "api-handler",
-        "http-405",
-        "rest-endpoint"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "type": "file",
-      "name": "StdioMcpServer.java",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "summary": "CommandLineRunner implementing the MCP stdio transport — reads newline-delimited JSON-RPC 2.0 messages from stdin, dispatches initialize/ping/tools list/tools call via the injected McpToolProvider, and writes responses to stdout.",
-      "tags": [
-        "entry-point",
-        "stdio-transport",
-        "json-rpc",
-        "command-line-runner",
-        "service",
-        "tested"
-      ],
-      "complexity": "moderate",
-      "languageNotes": "Registered by McpAutoConfiguration only when spring-webmvc is absent from the classpath (or mcp.server.http=false); blocks in run() until the client closes stdin (EOF)."
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:StdioMcpServer",
-      "type": "class",
-      "name": "StdioMcpServer",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "lineRange": [
-        32,
-        166
-      ],
-      "summary": "Implements CommandLineRunner to bridge stdin/stdout JSON-RPC 2.0 traffic to an injected McpToolProvider, supporting initialize, ping, tools/list, and tools/call (no SSE or prompts/* support, which are HTTP-only).",
-      "tags": [
-        "stdio-transport",
-        "command-line-runner",
-        "json-rpc",
-        "service"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:run",
-      "type": "function",
-      "name": "run",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "lineRange": [
-        49,
-        67
-      ],
-      "summary": "CommandLineRunner entry point started after Spring context startup; loops reading lines from stdin, dispatching each non-blank line to handle(), and writing any non-null response to stdout until EOF.",
-      "tags": [
-        "entry-point",
-        "stdio",
-        "read-loop",
-        "command-line-runner"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:handle",
-      "type": "function",
-      "name": "handle",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "lineRange": [
-        77,
-        109
-      ],
-      "summary": "Parses a single raw JSON-RPC message and dispatches by method name (initialize, ping, tools/list, tools/call) via the McpToolProvider, returning an enveloped JSON response string or null for notifications without an id.",
-      "tags": [
-        "json-rpc",
-        "dispatch",
-        "routing",
-        "error-handling"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:handleToolsCall",
-      "type": "function",
-      "name": "handleToolsCall",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "lineRange": [
-        118,
-        147
-      ],
-      "summary": "Extracts the tool name and arguments from a tools/call request, invokes McpToolProvider.dispatchToolCall with a per-session stdio memory key, and wraps the result (or a failure message) in the MCP content/isError result shape.",
-      "tags": [
-        "tool-execution",
-        "error-handling",
-        "json-rpc"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
-      "type": "file",
-      "name": "McpAutoConfigurationTest.java",
-      "filePath": "src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
-      "summary": "Spring Boot test with two @Nested @SpringBootTest slices verifying McpAutoConfiguration's transport selection: HTTP mode (default) creates McpService/McpController and not StdioMcpServer, while explicit mcp.server.http=false creates only StdioMcpServer.",
-      "tags": [
-        "test",
-        "spring-boot-test",
-        "integration-test",
-        "conditional-config"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "class:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java:McpAutoConfigurationTest",
-      "type": "class",
-      "name": "McpAutoConfigurationTest",
-      "filePath": "src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
-      "lineRange": [
-        17,
-        102
-      ],
-      "summary": "Container for nested HttpModeDefault and StdioModeExplicit @SpringBootTest slices, each autowiring the transport beans (with required=false) and asserting exactly one transport's beans are created.",
-      "tags": [
-        "test",
-        "spring-boot-test",
-        "integration-test"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "type": "file",
-      "name": "McpToolProvider.java",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "summary": "SAM interface at the heart of the library — consumers implement only toolDefinitions(); default methods derive tool dispatch, the MCP tools/list catalog (cached), the initialize handshake response, and prompts/list/get support from that single list.",
-      "tags": [
-        "entry-point",
-        "interface",
-        "api-handler",
-        "factory",
-        "config",
-        "tested"
-      ],
-      "complexity": "complex",
-      "languageNotes": "Uses a static per-class ConcurrentHashMap (TOOL_CATALOG_CACHE) to memoize the built tool catalog, and Java default methods to provide a full protocol implementation on top of a single abstract method."
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "type": "class",
-      "name": "McpToolProvider",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "lineRange": [
-        34,
-        309
-      ],
-      "summary": "SAM interface abstraction over an MCP tool set; toolDefinitions() is the only required method, with default methods covering tool dispatch, catalog building, initialize responses, and prompt handling.",
-      "tags": [
-        "interface",
-        "api-handler",
-        "factory",
-        "config"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:buildInitializeResult",
-      "type": "function",
-      "name": "buildInitializeResult",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "lineRange": [
-        110,
-        122
-      ],
-      "summary": "Default method that constructs the MCP 'initialize' JSON-RPC response ObjectNode, including protocol version, capabilities, and serverInfo (name/version), shared by both McpController and StdioMcpServer.",
-      "tags": [
-        "api-handler",
-        "serialization",
-        "protocol"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:findMcpTool",
-      "type": "function",
-      "name": "findMcpTool",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "lineRange": [
-        130,
-        138
-      ],
-      "summary": "Default method that finds the first tool in toolDefinitions() whose hasTool() predicate matches a given prompt string, returning its name.",
-      "tags": [
-        "utility",
-        "predicate",
-        "dispatch"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:dispatchToolCall",
-      "type": "function",
-      "name": "dispatchToolCall",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "lineRange": [
-        150,
-        161
-      ],
-      "summary": "Default method that locates a tool by exact name (case-insensitive) among toolDefinitions() and invokes its executeTool() with the given arguments and memory key, throwing IllegalArgumentException if unknown.",
-      "tags": [
-        "api-handler",
-        "dispatch",
-        "validation"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getToolInfo",
-      "type": "function",
-      "name": "getToolInfo",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "lineRange": [
-        175,
-        180
-      ],
-      "summary": "Default method that returns the cached MCP tools/list catalog for this provider's class, building it via buildCatalog() on first access and memoizing it in TOOL_CATALOG_CACHE.",
-      "tags": [
-        "api-handler",
-        "caching",
-        "serialization"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getPromptInfo",
-      "type": "function",
-      "name": "getPromptInfo",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "lineRange": [
-        190,
-        213
-      ],
-      "summary": "Default method that builds the MCP prompts/list response by mapping each tool definition into a prompt descriptor with name, description, and derived arguments.",
-      "tags": [
-        "api-handler",
-        "serialization",
-        "protocol"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getPrompt",
-      "type": "function",
-      "name": "getPrompt",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "lineRange": [
-        225,
-        241
-      ],
-      "summary": "Default method that builds the MCP prompts/get response for a named prompt, returning a JSON-RPC error (-32602) if the prompt name does not match any tool.",
-      "tags": [
-        "api-handler",
-        "serialization",
-        "validation"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:buildPromptMessage",
-      "type": "function",
-      "name": "buildPromptMessage",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "lineRange": [
-        263,
-        274
-      ],
-      "summary": "Default method that produces the slash-command message text for a prompt, embedding the tool's first parameter value when arguments are supplied.",
-      "tags": [
-        "utility",
-        "formatting"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:buildCatalog",
-      "type": "function",
-      "name": "buildCatalog",
-      "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "lineRange": [
-        278,
-        307
-      ],
-      "summary": "Private-style default method that constructs the full MCP tools/list catalog ObjectNode, mapping each ToolDefinition's parameters into a JSON Schema inputSchema with required-field tracking.",
-      "tags": [
-        "serialization",
-        "schema-definition",
-        "api-handler"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "type": "file",
-      "name": "McpServiceTest.java",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "summary": "Unit test suite exercising McpService.handleJsonRpc() and its SSE tools/call path directly against a mocked McpToolProvider, covering initialize, ping, tools/list, tools/call (sync and SSE), prompts/list, and prompts/get across success and error paths.",
-      "tags": [
-        "test",
-        "api-handler",
-        "service"
-      ],
-      "complexity": "complex",
-      "languageNotes": "Uses Mockito lenient stubs on McpToolProvider default methods (mcpServerName, mcpServerVersion, buildInitializeResult) via thenCallRealMethod() so tests exercise real default-method behavior while mocking the tool-specific parts."
-    },
-    {
-      "id": "class:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:McpServiceTest",
-      "type": "class",
-      "name": "McpServiceTest",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "lineRange": [
-        31,
-        567
-      ],
-      "summary": "Test class covering all JSON-RPC 2.0 methods handled by McpService: initialize, notifications, ping, tools/list, tools/call (including SSE streaming and progress notifications), prompts/list, and prompts/get.",
-      "tags": [
-        "test",
-        "api-handler"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:handleToolsCallSse_callsOnToolCallProgressHookAndSendsNotifications",
-      "type": "function",
-      "name": "handleToolsCallSse_callsOnToolCallProgressHookAndSendsNotifications",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "lineRange": [
-        331,
-        360
-      ],
-      "summary": "Verifies that McpService's SSE tools/call path invokes McpToolProvider.onToolCallProgress() to bind a progress sink and emits notifications/progress SSE events during tool execution.",
-      "tags": [
-        "test",
-        "protocol"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:toolsCall_success_returnsContentAndIsErrorFalse",
-      "type": "function",
-      "name": "toolsCall_success_returnsContentAndIsErrorFalse",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "lineRange": [
-        183,
-        205
-      ],
-      "summary": "Verifies a successful tools/call dispatch returns the tool's content array with isError=false.",
-      "tags": [
-        "test",
-        "api-handler"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:toolsCall_toolThrows_returnsIsErrorTrueWithMessage",
-      "type": "function",
-      "name": "toolsCall_toolThrows_returnsIsErrorTrueWithMessage",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "lineRange": [
-        263,
-        280
-      ],
-      "summary": "Verifies that an unchecked exception thrown by a dispatched tool is caught and surfaced as isError=true with the exception message in the content.",
-      "tags": [
-        "test",
-        "error-handling"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:promptsGet_success_returnsMessages",
-      "type": "function",
-      "name": "promptsGet_success_returnsMessages",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "lineRange": [
-        516,
-        542
-      ],
-      "summary": "Verifies prompts/get returns a JSON-RPC result containing the built prompt message for a known prompt name.",
-      "tags": [
-        "test",
-        "protocol"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:promptsGet_unknownPrompt_returnsError32602",
-      "type": "function",
-      "name": "promptsGet_unknownPrompt_returnsError32602",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "lineRange": [
-        544,
-        559
-      ],
-      "summary": "Verifies prompts/get returns JSON-RPC error code -32602 when the requested prompt name does not match any tool.",
-      "tags": [
-        "test",
-        "validation",
-        "error-handling"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "type": "file",
-      "name": "StdioMcpServerTest.java",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "summary": "Unit test suite that simulates stdin/stdout for StdioMcpServer, verifying JSON-RPC request handling (initialize, ping, tools/list, tools/call, unknown methods), malformed input handling, and the CommandLineRunner's run() loop behavior including blank-line skipping and IOException recovery.",
-      "tags": [
-        "test",
-        "service",
-        "entry-point"
-      ],
-      "complexity": "complex",
-      "languageNotes": "Simulates the stdio transport end-to-end by feeding a ByteArrayInputStream into run() and asserting on captured stdout lines, in addition to unit-testing individual handle-style methods."
-    },
-    {
-      "id": "class:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:StdioMcpServerTest",
-      "type": "class",
-      "name": "StdioMcpServerTest",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "lineRange": [
-        22,
-        346
-      ],
-      "summary": "Test class covering StdioMcpServer's JSON-RPC handling and its CommandLineRunner run() loop that reads from stdin and writes JSON-RPC responses to stdout.",
-      "tags": [
-        "test",
-        "service"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:run_processesInputAndWritesToOutput",
-      "type": "function",
-      "name": "run_processesInputAndWritesToOutput",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "lineRange": [
-        231,
-        260
-      ],
-      "summary": "Verifies StdioMcpServer.run() reads a JSON-RPC request line from stdin and writes the corresponding JSON-RPC response line to stdout.",
-      "tags": [
-        "test",
-        "entry-point"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:run_skipsBlankLines",
-      "type": "function",
-      "name": "run_skipsBlankLines",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "lineRange": [
-        262,
-        280
-      ],
-      "summary": "Verifies StdioMcpServer.run() skips blank lines from stdin without producing spurious output.",
-      "tags": [
-        "test",
-        "edge-case"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:run_nullResponseNotWrittenToOutput",
-      "type": "function",
-      "name": "run_nullResponseNotWrittenToOutput",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "lineRange": [
-        282,
-        300
-      ],
-      "summary": "Verifies StdioMcpServer.run() writes nothing to stdout when handling a line produces a null response (e.g. malformed JSON or a notification).",
-      "tags": [
-        "test",
-        "edge-case"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:run_catchesIOExceptionFromBrokenInputStream",
-      "type": "function",
-      "name": "run_catchesIOExceptionFromBrokenInputStream",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "lineRange": [
-        302,
-        318
-      ],
-      "summary": "Verifies StdioMcpServer.run() catches and handles an IOException raised by a broken input stream without propagating it.",
-      "tags": [
-        "test",
-        "error-handling"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:realProvider_toolsList_returnsCorrectSchema",
-      "type": "function",
-      "name": "realProvider_toolsList_returnsCorrectSchema",
-      "filePath": "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "lineRange": [
-        325,
-        346
-      ],
-      "summary": "Integration-style test using a real McpToolProvider lambda (not a mock) to verify the tools/list schema produced end-to-end through StdioMcpServer.",
-      "tags": [
-        "test",
-        "integration"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "document:CLAUDE.md",
-      "type": "document",
-      "name": "CLAUDE.md",
-      "filePath": "CLAUDE.md",
-      "summary": "Internal developer reference documenting the mcpserver library's architecture, its five-class source layout, MCP protocol method routing, tool-provider implementation patterns, testing setup, and integration instructions for consuming Spring Boot apps such as ai-router.",
-      "tags": [
-        "documentation",
-        "architecture",
-        "mcp-protocol",
-        "development"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "config:build.gradle",
-      "type": "config",
-      "name": "build.gradle",
-      "filePath": "build.gradle",
-      "summary": "Gradle build script configuring mcpserver as a java-library artifact (com.lantz:mcpserver:1.6.0) targeting Java 21, with a Jacoco coverage gate (LINE/BRANCH >= 0.95), PMD static analysis via pmd-ruleset.xml, Spotless auto-formatting, an opt-in OWASP dependency-check task, and maven-publish wiring to mavenLocal.",
-      "tags": [
-        "configuration",
-        "build-system",
-        "java",
-        "quality-gates"
-      ],
-      "complexity": "moderate",
-      "languageNotes": "Uses compileOnly for Spring/Servlet/SLF4J dependencies so the library stays a thin, framework-agnostic add-on, while jackson-databind and com.lantz:mcpclient are declared api because their types appear in the public McpToolProvider/ToolDefinition surface."
-    },
-    {
-      "id": "file:gradlew.bat",
-      "type": "file",
-      "name": "gradlew.bat",
-      "filePath": "gradlew.bat",
-      "summary": "Windows batch launcher for the Gradle wrapper; resolves a java.exe via JAVA_HOME or PATH and delegates execution to gradle-wrapper.jar to run Gradle commands on Windows.",
-      "tags": [
-        "build-system",
-        "script",
-        "windows",
-        "gradle-wrapper"
-      ],
-      "complexity": "simple",
-      "languageNotes": "Standard, largely unmodified Gradle-generated wrapper boilerplate; control flow is expressed via batch labels (:findJavaFromJavaHome, :execute, :fail, :mainEnd) rather than callable functions."
-    },
-    {
-      "id": "config:settings.gradle",
-      "type": "config",
-      "name": "settings.gradle",
-      "filePath": "settings.gradle",
-      "summary": "Minimal Gradle settings file declaring the root project name as 'mcpserver'.",
-      "tags": [
-        "configuration",
-        "build-system",
-        "gradle"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "document:documentation/mcpserver-intro.pptx",
-      "type": "document",
-      "name": "mcpserver-intro.pptx",
-      "filePath": "documentation/mcpserver-intro.pptx",
-      "summary": "Binary PowerPoint presentation introducing the mcpserver library, likely used for onboarding or stakeholder overview slides.",
-      "tags": [
-        "documentation",
-        "presentation",
-        "onboarding"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "service:gradle/wrapper/gradle-wrapper.jar",
-      "type": "service",
-      "name": "gradle-wrapper.jar",
-      "filePath": "gradle/wrapper/gradle-wrapper.jar",
-      "summary": "Binary Gradle Wrapper bootstrap JAR that downloads and launches the pinned Gradle distribution for reproducible builds.",
-      "tags": [
-        "build-system",
-        "infrastructure",
-        "gradle"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "config:gradle/wrapper/gradle-wrapper.properties",
-      "type": "config",
-      "name": "gradle-wrapper.properties",
-      "filePath": "gradle/wrapper/gradle-wrapper.properties",
-      "summary": "Configures the Gradle Wrapper to use Gradle 9.2.1 binary distribution, including download source, timeout, and local cache paths.",
-      "tags": [
-        "configuration",
-        "build-system",
-        "gradle"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:gradlew",
-      "type": "file",
-      "name": "gradlew",
-      "filePath": "gradlew",
-      "summary": "Unix/Linux shell script entry point for the Gradle Wrapper; bootstraps and invokes the correct Gradle version without requiring a system-wide Gradle install.",
-      "tags": [
-        "build-system",
-        "script",
-        "gradle",
-        "entry-point"
-      ],
-      "complexity": "moderate",
-      "languageNotes": "Standard auto-generated Gradle wrapper shell script; locates JAVA_HOME, resolves classpath, and execs the gradle-wrapper.jar bootstrap."
-    },
-    {
-      "id": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "type": "file",
-      "name": "McpService.java",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "summary": "Core JSON-RPC 2.0 dispatch service implementing the MCP Streamable HTTP protocol: initialize, ping, tools/list, tools/call (including SSE streaming with progress notifications and keepalives), and prompts/list, prompts/get.",
-      "tags": [
-        "service",
-        "api-handler",
-        "protocol-handler",
-        "sse",
-        "tested"
-      ],
-      "complexity": "complex",
-      "languageNotes": "Uses a scheduled executor for SSE keepalive pings and Jackson ObjectMapper/ArrayNode/ObjectNode to hand-build JSON-RPC responses."
-    },
-    {
-      "id": "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
-      "type": "config",
-      "name": "org.springframework.boot.autoconfigure.AutoConfiguration.imports",
-      "filePath": "src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
-      "summary": "Spring Boot auto-configuration registration file that declares McpAutoConfiguration so consuming applications automatically wire up the MCP transport beans on the classpath.",
-      "tags": [
-        "configuration",
-        "spring-boot",
-        "auto-configuration"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
-      "type": "file",
-      "name": "McpToolProviderTest.java",
-      "filePath": "src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
-      "summary": "Extensive unit test suite covering McpToolProvider's default methods (findMcpTool, dispatchToolCall, getToolInfo, getPromptInfo, getPrompt, buildPromptMessage, buildInitializeResult, onToolCallProgress) via lambda-based test implementations.",
-      "tags": [
-        "test",
-        "unit-test",
-        "interface-defaults"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-      "type": "file",
-      "name": "McpControllerTest.java",
-      "filePath": "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-      "summary": "MockMvc-based unit tests for McpController verifying HTTP routing behavior: session-id header propagation, SSE vs plain JSON delegation for tools/call, and 405 handling for GET /mcp, with McpService mocked.",
-      "tags": [
-        "test",
-        "unit-test",
-        "mockmvc",
-        "api-handler"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "type": "class",
-      "name": "McpService",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "lineRange": [
-        42,
-        304
-      ],
-      "summary": "Central service class implementing all MCP JSON-RPC 2.0 method handling for the HTTP transport, delegating tool-specific logic to an injected McpToolProvider.",
-      "tags": [
-        "service",
-        "api-handler",
-        "protocol-handler"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleJsonRpc",
-      "type": "function",
-      "name": "handleJsonRpc",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "lineRange": [
-        82,
-        105
-      ],
-      "summary": "Routes an incoming JSON-RPC request body to the appropriate MCP method handler (initialize, ping, tools/list, tools/call, prompts/list, prompts/get) based on the method field, returning notification-style 202 for requests without an id.",
-      "tags": [
-        "api-handler",
-        "dispatch",
-        "json-rpc"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCallSse",
-      "type": "function",
-      "name": "handleToolsCallSse",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "lineRange": [
-        124,
-        176
-      ],
-      "summary": "Streams a tools/call invocation over Server-Sent Events, writing periodic keepalive pings and notifications/progress events before emitting the final JSON-RPC result and closing the stream.",
-      "tags": [
-        "sse",
-        "streaming",
-        "api-handler"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:sendProgress",
-      "type": "function",
-      "name": "sendProgress",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "lineRange": [
-        182,
-        202
-      ],
-      "summary": "Builds and writes a single notifications/progress SSE event to the client, guarded by a write lock to keep interleaved keepalive writes thread-safe.",
-      "tags": [
-        "sse",
-        "utility",
-        "concurrency"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleInitialize",
-      "type": "function",
-      "name": "handleInitialize",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "lineRange": [
-        206,
-        219
-      ],
-      "summary": "Handles the MCP initialize handshake, generating a new Mcp-Session-Id header and delegating capability/result construction to the McpToolProvider.",
-      "tags": [
-        "api-handler",
-        "protocol-handler",
-        "session"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handlePromptsGet",
-      "type": "function",
-      "name": "handlePromptsGet",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "lineRange": [
-        221,
-        234
-      ],
-      "summary": "Handles the prompts/get JSON-RPC method, delegating to McpToolProvider.getPrompt and translating IllegalArgumentException into a JSON-RPC -32602 error.",
-      "tags": [
-        "api-handler",
-        "protocol-handler"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCall",
-      "type": "function",
-      "name": "handleToolsCall",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "lineRange": [
-        236,
-        239
-      ],
-      "summary": "Handles the non-SSE tools/call path by executing the tool synchronously and wrapping the result as a JSON-RPC success response.",
-      "tags": [
-        "api-handler",
-        "protocol-handler"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:executeToolCall",
-      "type": "function",
-      "name": "executeToolCall",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "lineRange": [
-        245,
-        277
-      ],
-      "summary": "Resolves the requested tool name and arguments, dispatches execution via McpToolProvider, and normalizes the result or caught exception into an MCP content-block array.",
-      "tags": [
-        "dispatch",
-        "error-handling",
-        "utility"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:jsonRpcResult",
-      "type": "function",
-      "name": "jsonRpcResult",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "lineRange": [
-        285,
-        291
-      ],
-      "summary": "Builds a JSON-RPC 2.0 success envelope object wrapping the given id and result payload.",
-      "tags": [
-        "utility",
-        "serialization",
-        "json-rpc"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:jsonRpcError",
-      "type": "function",
-      "name": "jsonRpcError",
-      "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "lineRange": [
-        293,
-        303
-      ],
-      "summary": "Builds a JSON-RPC 2.0 error envelope object with the given id, error code, and message.",
-      "tags": [
-        "utility",
-        "serialization",
-        "error-handling"
-      ],
-      "complexity": "simple"
-    },
-    {
-      "id": "class:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java:McpToolProviderTest",
-      "type": "class",
-      "name": "McpToolProviderTest",
-      "filePath": "src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
-      "lineRange": [
-        18,
-        488
-      ],
-      "summary": "JUnit test class exercising every default method on the McpToolProvider interface (findMcpTool, dispatchToolCall, getToolInfo caching, getPromptInfo, getPrompt, buildPromptMessage, buildInitializeResult, onToolCallProgress) using lambda-based fake providers.",
-      "tags": [
-        "test",
-        "unit-test",
-        "interface-defaults"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "class:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:McpControllerTest",
-      "type": "class",
-      "name": "McpControllerTest",
-      "filePath": "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-      "lineRange": [
-        25,
-        182
-      ],
-      "summary": "MockMvc standalone unit test class for McpController, verifying request routing, header propagation, SSE-vs-JSON branching, and 405 handling on GET /mcp, with McpService mocked.",
-      "tags": [
-        "test",
-        "unit-test",
-        "mockmvc"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
-      "type": "function",
-      "name": "post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
-      "filePath": "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-      "summary": "Verifies that a POST /mcp tools/call request with an Accept: text/event-stream header is delegated to McpService.handleToolsCallSse rather than the plain JSON handler.",
-      "tags": [
-        "test",
-        "sse",
-        "mockmvc"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
-      "type": "function",
-      "name": "post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
-      "filePath": "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-      "summary": "Verifies that a non-tools/call method (e.g. ping) with an SSE Accept header still routes to the plain JSON handleJsonRpc path, not the SSE handler.",
-      "tags": [
-        "test",
-        "mockmvc",
-        "json-rpc"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
-      "type": "function",
-      "name": "post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
-      "filePath": "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-      "summary": "Verifies that a tools/call request without any Accept header falls back to the plain JSON handleJsonRpc path instead of SSE streaming.",
-      "tags": [
-        "test",
-        "mockmvc",
-        "json-rpc"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "function:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
-      "type": "function",
-      "name": "post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
-      "filePath": "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-      "summary": "Verifies that a tools/call request with an Accept: application/json header (no text/event-stream) is routed to the plain JSON handler rather than SSE.",
-      "tags": [
-        "test",
-        "mockmvc",
-        "json-rpc"
-      ],
-      "complexity": "moderate"
-    },
-    {
-      "id": "document:README.md",
-      "type": "document",
-      "name": "README.md",
-      "filePath": "README.md",
-      "summary": "Public-facing README for the McpServer Framework covering installation, a quick-start McpToolProvider implementation, transport selection via the mcp.server.http property (HTTP vs stdio), MCP client configuration, core concepts (ToolDefinition, McpToolProvider, McpController, McpService), content block formats, a multi-tool example, the tools/list catalog, Streamable HTTP transport details, build commands, and a new section on browsing the checked-in Understand Anything knowledge graph in .ua/.",
-      "tags": [
-        "documentation",
-        "entry-point",
-        "getting-started",
-        "mcp-protocol",
-        "knowledge-graph"
-      ],
-      "complexity": "complex"
-    },
-    {
-      "id": "config:pmd-ruleset.xml",
-      "type": "config",
-      "name": "pmd-ruleset.xml",
-      "filePath": "pmd-ruleset.xml",
-      "summary": "PMD static analysis ruleset enabling the bestpractices, codestyle, design, errorprone, multithreading, performance, and security rule categories, with targeted rule exclusions (e.g. GuardLogStatement, LooseCoupling, AtLeastOneConstructor, LawOfDemeter), XPath-based suppressions tuned for Spring Boot and test code, and an UnusedPrivateMethod override whose ignoredAnnotations list (now comma-separated) exempts @Deprecated and @DynamicPropertySource methods.",
-      "tags": [
-        "configuration",
-        "static-analysis",
-        "code-quality",
-        "pmd"
-      ],
-      "complexity": "simple"
-    }
-  ],
-  "edges": [
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/controller/McpController.java:McpController",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/controller/McpController.java:McpController",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/controller/McpController.java:handleJsonRpc",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/controller/McpController.java:handleJsonRpc",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/controller/McpController.java:noSseChannel",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/controller/McpController.java:noSseChannel",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:StdioMcpServer",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:StdioMcpServer",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:run",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:run",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:handle",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:handle",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:handleToolsCall",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
-      "target": "class:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java:McpAutoConfigurationTest",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/controller/McpController.java:handleJsonRpc",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCallSse",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/controller/McpController.java:handleJsonRpc",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleJsonRpc",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:handle",
-      "target": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:handleToolsCall",
-      "target": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "target": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:buildInitializeResult",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:findMcpTool",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:dispatchToolCall",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getToolInfo",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getPromptInfo",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getPrompt",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:buildPromptMessage",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:buildCatalog",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getToolInfo",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:buildCatalog",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getPrompt",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:buildPromptMessage",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "target": "class:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:McpServiceTest",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:McpServiceTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:handleToolsCallSse_callsOnToolCallProgressHookAndSendsNotifications",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:McpServiceTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:toolsCall_success_returnsContentAndIsErrorFalse",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:McpServiceTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:toolsCall_toolThrows_returnsIsErrorTrueWithMessage",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:McpServiceTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:promptsGet_success_returnsMessages",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:McpServiceTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:promptsGet_unknownPrompt_returnsError32602",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "target": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5,
-      "description": "Direction corrected (was test → production)"
-    },
-    {
-      "source": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:promptsGet_unknownPrompt_returnsError32602",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleJsonRpc",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "function:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:toolsCall_success_returnsContentAndIsErrorFalse",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:dispatchToolCall",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "target": "class:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:StdioMcpServerTest",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:StdioMcpServerTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:run_processesInputAndWritesToOutput",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:StdioMcpServerTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:run_skipsBlankLines",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:StdioMcpServerTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:run_nullResponseNotWrittenToOutput",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:StdioMcpServerTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:run_catchesIOExceptionFromBrokenInputStream",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:StdioMcpServerTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:realProvider_toolsList_returnsCorrectSchema",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "target": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5,
-      "description": "Direction corrected (was test → production)"
-    },
-    {
-      "source": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:run_processesInputAndWritesToOutput",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:run",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "function:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:realProvider_toolsList_returnsCorrectSchema",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getToolInfo",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "config:build.gradle",
-      "target": "config:pmd-ruleset.xml",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:CLAUDE.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-      "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "type": "imports",
-      "direction": "forward",
-      "weight": 0.7
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleJsonRpc",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCallSse",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:sendProgress",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleInitialize",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handlePromptsGet",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCall",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:executeToolCall",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:jsonRpcResult",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:jsonRpcError",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "target": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleJsonRpc",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCallSse",
-      "type": "exports",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleJsonRpc",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleInitialize",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleJsonRpc",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCall",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleJsonRpc",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handlePromptsGet",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleJsonRpc",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:jsonRpcError",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCallSse",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:sendProgress",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCallSse",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:executeToolCall",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCallSse",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:jsonRpcResult",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleInitialize",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:jsonRpcResult",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handlePromptsGet",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:jsonRpcError",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleToolsCall",
-      "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:executeToolCall",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.8
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleJsonRpc",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getToolInfo",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handleInitialize",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:buildInitializeResult",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handlePromptsGet",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:getPrompt",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:executeToolCall",
-      "target": "function:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:dispatchToolCall",
-      "type": "calls",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-      "target": "class:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:McpControllerTest",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:McpControllerTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:post_mcp_toolsCall_withSseAccept_delegatesToHandleToolsCallSse",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:McpControllerTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:post_mcp_nonToolsCall_withSseAccept_delegatesToHandleJsonRpc",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:McpControllerTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:post_mcp_toolsCall_withoutSseAccept_delegatesToHandleJsonRpc",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "class:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:McpControllerTest",
-      "target": "function:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:post_mcp_toolsCall_withNonSseAccept_delegatesToHandleJsonRpc",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
-      "target": "class:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java:McpToolProviderTest",
-      "type": "contains",
-      "direction": "forward",
-      "weight": 1
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "target": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5,
-      "description": "Source corrected: was misattributed to McpService.java, actually tests McpController.java"
-    },
-    {
-      "source": "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
-      "target": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "service:gradle/wrapper/gradle-wrapper.jar",
-      "target": "file:gradlew",
-      "type": "depends_on",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:gradlew",
-      "target": "config:gradle/wrapper/gradle-wrapper.properties",
-      "type": "configures",
-      "direction": "forward",
-      "weight": 0.6
-    },
-    {
-      "source": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "target": "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
-      "type": "tested_by",
-      "direction": "forward",
-      "weight": 0.5,
-      "description": "Path-based pairing (deterministic)"
-    },
-    {
-      "source": "document:README.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:README.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:README.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:README.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    },
-    {
-      "source": "document:README.md",
-      "target": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-      "type": "documents",
-      "direction": "forward",
-      "weight": 0.5
-    }
-  ],
-  "layers": [
-    {
-      "id": "layer:api",
-      "name": "API Layer",
-      "description": "The thin HTTP entry point (McpController) exposing the MCP Streamable HTTP transport at POST/GET /mcp, plus its MockMvc unit tests.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-        "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java"
-      ]
-    },
-    {
-      "id": "layer:service",
-      "name": "Service Layer",
-      "description": "The two transport implementations — McpService (JSON-RPC 2.0 dispatch for the HTTP transport, including SSE) and StdioMcpServer (stdin/stdout JSON-RPC runner) — along with their unit tests.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
-        "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
-        "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-        "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java"
-      ]
-    },
-    {
-      "id": "layer:extension-point",
-      "name": "Extension Point (McpToolProvider)",
-      "description": "The library's public SAM-interface contract, McpToolProvider, that consuming applications implement to supply tool definitions and get default MCP catalog/dispatch/handshake behavior for free, plus its default-method test suite.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
-        "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java"
-      ]
-    },
-    {
-      "id": "layer:config",
-      "name": "Configuration & Wiring",
-      "description": "Spring Boot auto-configuration (McpAutoConfiguration) that selects the HTTP vs. stdio transport based on classpath and the mcp.server.http property, its test slices, and the AutoConfiguration.imports registration file that activates it.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-        "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
-        "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
-      ]
-    },
-    {
-      "id": "layer:infrastructure",
-      "name": "Build Infrastructure",
-      "description": "Gradle build tooling and quality-gate configuration for publishing this java-library artifact (com.lantz:mcpserver) — the Gradle wrapper scripts/jar, build.gradle, settings.gradle, the PMD ruleset, and the analysis tool's ignore-list.",
-      "nodeIds": [
-        "config:build.gradle",
-        "config:pmd-ruleset.xml",
-        "config:settings.gradle",
-        "file:gradlew",
-        "file:gradlew.bat",
-        "service:gradle/wrapper/gradle-wrapper.jar",
-        "config:gradle/wrapper/gradle-wrapper.properties"
-      ]
-    },
-    {
-      "id": "layer:documentation",
-      "name": "Documentation",
-      "description": "Project documentation covering the library's architecture and integration for internal developers (CLAUDE.md), public-facing usage for consumers (README.md), and an onboarding slide deck.",
-      "nodeIds": [
-        "document:CLAUDE.md",
-        "document:README.md",
-        "document:documentation/mcpserver-intro.pptx"
-      ]
-    }
-  ],
-  "tour": [
-    {
-      "order": 1,
-      "title": "Project Overview",
-      "description": "The README introduces mcpserver as a reusable Spring Boot library that adds MCP (Model Context Protocol) tool support to any application without the consumer having to write protocol code or manage JSON-RPC envelopes. It explains the two transports the library supports — HTTP (POST /mcp) and stdio — and how a single property, mcp.server.http, chooses between them. This is the roadmap for the whole tour: everything that follows exists to make that one-line promise true.",
-      "nodeIds": [
-        "document:README.md"
-      ]
-    },
-    {
-      "order": 2,
-      "title": "Transport Selection: McpAutoConfiguration",
-      "description": "McpAutoConfiguration is the library's architectural fulcrum: a Spring Boot @AutoConfiguration class that inspects the classpath and the mcp.server.http property to decide which transport to register — McpController plus McpService for HTTP, or StdioMcpServer for stdio. It has the highest fan-out of any source file in the project, since it is the one place that wires together every other class you're about to meet. Understanding this file first makes every subsequent step (the controller, the two services) click into place as 'the thing this file registers'.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java"
-      ],
-      "languageLesson": "Spring Boot auto-configuration classes typically pair @ConditionalOnClass (classpath detection) with @ConditionalOnProperty (externalized toggles) so a library can silently adapt to whatever environment it's dropped into, without the consumer writing any wiring code."
-    },
-    {
-      "order": 3,
-      "title": "How Spring Boot Finds the Auto-Configuration",
-      "description": "A class annotated @AutoConfiguration does nothing on its own — Spring Boot only loads it if it is registered here, in META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports. This tiny file is the actual activation switch for everything you saw in Step 2: without this one line, McpAutoConfiguration would sit inert in the JAR and a consuming application would get no MCP transport at all.",
-      "nodeIds": [
-        "config:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
-      ],
-      "languageLesson": "This imports-file mechanism replaced the older META-INF/spring.factories convention in Spring Boot 2.7+. It's a plain list of fully-qualified class names, one per line — deliberately simpler than the old key=value properties format."
-    },
-    {
-      "order": 4,
-      "title": "The Extension Point: McpToolProvider",
-      "description": "McpToolProvider is the single interface a consuming application implements to add tools to the server — and it is the most depended-upon file in the codebase, imported by both McpService and StdioMcpServer. It is a SAM (single abstract method) interface: you only implement toolDefinitions(), and default methods derive the tools/list catalog, the initialize handshake, dispatch logic, and prompts/list/get support automatically from that one list. This 'implement one method, get a protocol for free' design is the core value proposition of the whole library.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"
-      ],
-      "languageLesson": "Java interfaces can carry default method bodies, letting a single abstract method (the SAM) drive a whole family of derived behavior. Here the tool catalog built from those defaults is cached in a static ConcurrentHashMap keyed by implementation class, so the JSON representation is computed once per McpToolProvider subtype, not on every request."
-    },
-    {
-      "order": 5,
-      "title": "HTTP Streamable Transport",
-      "description": "McpController and McpService together implement the HTTP transport that Step 2's auto-configuration registers when mcp.server.http=true. McpController is deliberately thin — it exposes POST /mcp and GET /mcp (405) and immediately delegates to McpService, which holds all the actual JSON-RPC 2.0 logic: initialize, ping, tools/list, tools/call (including Server-Sent Events streaming for long-running tool calls), and prompts/list, prompts/get. Both classes depend only on the McpToolProvider from Step 4, which is what lets the transport stay completely decoupled from any particular set of tools.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
-        "file:src/main/java/com/lantz/mcpserver/service/McpService.java"
-      ],
-      "languageLesson": "The thin-controller pattern keeps HTTP concerns (routing, status codes, headers) separate from protocol logic (JSON-RPC dispatch), so the JSON-RPC handling in McpService can be tested directly without spinning up MockMvc, and reused unchanged if another transport ever needed it."
-    },
-    {
-      "order": 6,
-      "title": "Stdio Transport",
-      "description": "StdioMcpServer is the alternative transport that McpAutoConfiguration registers when mcp.server.http is false or absent — the library's default mode. As a CommandLineRunner, it reads newline-delimited JSON-RPC 2.0 messages from stdin and writes responses to stdout, dispatching through the same McpToolProvider from Step 4 that the HTTP transport uses. Notice it only handles initialize, ping, tools/list, and tools/call — prompts/* and SSE streaming remain HTTP-only, since a stdio pipe has no notion of a separate event-stream channel.",
-      "nodeIds": [
-        "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java"
-      ],
-      "languageLesson": "CommandLineRunner is a Spring Boot hook that executes once the application context is fully initialized, making it a natural fit for a blocking read-loop process rather than a request-driven web endpoint."
-    },
-    {
-      "order": 7,
-      "title": "Internal Architecture Reference",
-      "description": "CLAUDE.md is the internal developer reference that documents everything you've just walked through from a different angle: the five-class source layout, the full MCP protocol method-routing table (which JSON-RPC method is handled by which class), and step-by-step instructions for implementing McpToolProvider in a consuming application. It exists precisely because README.md (Step 1) is written for external consumers, while this document is written for engineers modifying the library itself — a useful pattern to recognize when a project maintains two documentation audiences.",
-      "nodeIds": [
-        "document:CLAUDE.md"
-      ]
-    },
-    {
-      "order": 8,
-      "title": "Testing Strategy",
-      "description": "Each production class from Steps 2, 4, 5, and 6 has a dedicated test class: McpAutoConfigurationTest verifies transport selection using two @SpringBootTest slices (HTTP mode and stdio mode), McpToolProviderTest exercises the interface's default methods via lambda implementations, McpControllerTest uses MockMvc with McpService mocked out, and McpServiceTest and StdioMcpServerTest drive the JSON-RPC dispatch logic and stdin/stdout loop directly. Together they enforce the coverage gate you'll see wired into the build in the next step.",
-      "nodeIds": [
-        "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
-        "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
-        "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
-        "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
-        "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java"
-      ]
-    },
-    {
-      "order": 9,
-      "title": "Build, Packaging & Quality Gates",
-      "description": "build.gradle configures mcpserver as a java-library artifact (com.lantz:mcpserver:1.6.0) targeting Java 21, published via maven-publish rather than as an executable Spring Boot JAR — consistent with this being a dependency other Spring Boot apps pull in, not a standalone service. It wires up Jacoco to enforce the coverage gate that the tests from Step 8 must satisfy, along with PMD static analysis and Spotless formatting checks, all gated behind the standard `check` task.",
-      "nodeIds": [
-        "config:build.gradle"
-      ],
-      "languageLesson": "Gradle's java-library plugin distinguishes 'api' dependencies (exposed transitively to consumers, like this project's Jackson and mcpclient dependencies) from 'compileOnly' dependencies (like spring-webmvc, expected to already exist on the consumer's classpath) — a distinction plain java-application projects don't need to make."
-    },
-    {
-      "order": 10,
-      "title": "Static Analysis Configuration",
-      "description": "pmd-ruleset.xml is the PMD ruleset that build.gradle (Step 9) configures into the quality gate, enabling several static-analysis rule categories with a small set of targeted exclusions. Running PMD as part of `check` means code-quality issues are caught automatically before a new mcpserver version is published, rather than relying purely on code review.",
-      "nodeIds": [
-        "config:pmd-ruleset.xml"
-      ],
-      "languageLesson": "PMD rulesets are XML files that enable rule categories (e.g. best practices, code style, design) wholesale and then carve out specific exclusions, which tends to be easier to maintain than hand-picking individual rules one by one."
-    },
-    {
-      "order": 11,
-      "title": "Gradle Wrapper",
-      "description": "gradlew and gradlew.bat are the Unix and Windows entry points for the Gradle Wrapper, which downloads and runs the exact Gradle version pinned in gradle-wrapper.properties (9.2.1) using the bootstrap logic in gradle-wrapper.jar. This is what lets any contributor run `./gradlew build` and get the same build behavior described in CLAUDE.md (Step 7) without first installing Gradle themselves — a small but important piece of making the project's build reproducible.",
-      "nodeIds": [
-        "file:gradlew",
-        "file:gradlew.bat",
-        "config:gradle/wrapper/gradle-wrapper.properties",
-        "service:gradle/wrapper/gradle-wrapper.jar"
-      ],
-      "languageLesson": "The Gradle Wrapper pattern — a checked-in launcher script plus a tiny bootstrap JAR — pins the exact build-tool version per project, avoiding 'works on my machine' failures caused by contributors having different Gradle versions installed globally."
-    },
-    {
-      "order": 12,
-      "title": "Onboarding Deck",
-      "description": "Rounding out the documentation set from Steps 1 and 7, mcpserver-intro.pptx is a slide deck introducing the library for onboarding — a lighter-weight, presentation-style complement to the prose in README.md and CLAUDE.md. Having reached this point, you've now seen the library end-to-end: its transport-selection wiring, its single extension point, both transport implementations, its test suite, and the build tooling that packages and quality-gates it for publication.",
-      "nodeIds": [
-        "document:documentation/mcpserver-intro.pptx"
-      ]
-    }
-  ]
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
+   "type": "class",
+   "name": "McpAutoConfiguration",
+   "filePath": "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "summary": "@AutoConfiguration root whose nested WebMcpConfiguration and StdioMcpConfiguration classes conditionally create the HTTP (McpService/McpController) or stdio (StdioMcpServer) transport beans, gated by StdioActiveCondition.",
+   "tags": [
+    "config",
+    "factory",
+    "conditional-beans",
+    "spring-boot"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    46,
+    115
+   ]
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "type": "file",
+   "name": "McpController.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "summary": "Spring MVC REST controller mapping /mcp: POST and DELETE delegate to McpService for Streamable HTTP JSON-RPC handling and session termination, while GET returns 405 since no server-initiated SSE stream is offered.",
+   "tags": [
+    "api-handler",
+    "controller",
+    "http-transport",
+    "rest",
+    "tested"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/controller/McpController.java:McpController",
+   "type": "class",
+   "name": "McpController",
+   "filePath": "src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "summary": "Thin @RestController at /mcp that forwards POST (JSON-RPC) and DELETE (end session) servlet requests to McpService.handle and answers GET with 405 Method Not Allowed.",
+   "tags": [
+    "api-handler",
+    "controller",
+    "delegation"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    29,
+    84
+   ]
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "type": "file",
+   "name": "StdioMcpServer.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "summary": "MCP stdio transport built on the official MCP Java SDK: a CommandLineRunner that reads newline-delimited JSON-RPC from stdin, dispatches each message through an SDK sync server built by McpToolBridge, and writes responses to stdout.",
+   "tags": [
+    "service",
+    "stdio-transport",
+    "json-rpc",
+    "command-line-runner",
+    "tested"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:StdioMcpServer",
+   "type": "class",
+   "name": "StdioMcpServer",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "summary": "CommandLineRunner that wires a StdioTransportProvider and McpToolBridge-built McpSyncServer, then processes stdin lines one at a time until EOF, answering malformed lines with a -32700 parse error.",
+   "tags": [
+    "service",
+    "stdio-transport",
+    "json-rpc"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    36,
+    111
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:run",
+   "type": "function",
+   "name": "run",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "summary": "Builds the SDK sync server over a StdioTransportProvider and blocks reading stdin line-by-line, handling each non-blank line and closing the server gracefully on EOF or I/O error.",
+   "tags": [
+    "event-loop",
+    "stdio-transport",
+    "lifecycle"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    67,
+    88
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:handleLine",
+   "type": "function",
+   "name": "handleLine",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "summary": "Deserializes one line as a JSON-RPC message and synchronously handles it via the transport session; non-JSON-RPC input yields a parse-error response and handler exceptions are logged.",
+   "tags": [
+    "json-rpc",
+    "error-handling",
+    "parsing"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    91,
+    110
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+   "type": "file",
+   "name": "McpAutoConfigurationTest.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+   "summary": "Spring Boot tests verifying transport selection: by default McpService and McpController beans exist without StdioMcpServer, and with mcp.server.http=false only StdioMcpServer is created.",
+   "tags": [
+    "test",
+    "auto-configuration",
+    "spring-boot",
+    "conditional-beans"
+   ],
+   "complexity": "moderate",
+   "lineRange": "Uses JUnit 5 @Nested test classes, each with its own Spring context and property set."
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java:McpAutoConfigurationTest",
+   "type": "class",
+   "name": "McpAutoConfigurationTest",
+   "filePath": "src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+   "summary": "Test suite with nested HttpModeDefault and StdioModeExplicit contexts asserting which MCP transport beans McpAutoConfiguration registers.",
+   "tags": [
+    "test",
+    "auto-configuration",
+    "nested-tests"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    17,
+    102
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "type": "file",
+   "name": "SessionRecoveryIntegrationTest.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "summary": "Integration test for mcp.server.session-recovery: runs a real server on a random port and simulates restarts by swapping the McpService behind McpController, checking unknown session ids are recovered (or 404 without recovery) including with a langchain4j client.",
+   "tags": [
+    "test",
+    "integration-test",
+    "session-recovery",
+    "http-transport"
+   ],
+   "complexity": "complex",
+   "lineRange": "A SwitchableService subclass of McpService delegates to a replaceable target to emulate successive server processes within one Spring context."
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java:SessionRecoveryIntegrationTest",
+   "type": "class",
+   "name": "SessionRecoveryIntegrationTest",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "summary": "SpringBootTest suite exercising session recovery over raw HTTP and langchain4j clients: recovered sessions, DELETE/notification recovery, 400 for missing headers, 404 without recovery, and safe handling of odd session ids.",
+   "tags": [
+    "test",
+    "integration-test",
+    "session-recovery"
+   ],
+   "complexity": "complex",
+   "lineRange": [
+    39,
+    272
+   ]
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java:SwitchableService",
+   "type": "class",
+   "name": "SwitchableService",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "summary": "Test McpService subclass whose handle method delegates to a volatile replaceable target service, standing in for successive server processes.",
+   "tags": [
+    "test",
+    "test-double",
+    "delegation"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    45,
+    57
+   ]
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "file",
+   "name": "McpToolProvider.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "summary": "Defines the McpToolProvider extension point that consuming applications implement to supply MCP tools; everything beyond toolDefinitions() (server identity, initialize result, tool/prompt catalogs, dispatch, prompt rendering) is derived via default methods.",
+   "tags": [
+    "service",
+    "type-definition",
+    "extension-point",
+    "mcp",
+    "tested"
+   ],
+   "complexity": "complex",
+   "lineRange": "Java interface relying heavily on default methods so implementers only need one abstract method."
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
+   "type": "class",
+   "name": "McpToolProvider",
+   "filePath": "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "summary": "Interface with a single abstract toolDefinitions() method and default implementations for server name/version, progress hooks, initialize result, tool lookup, tool-call dispatch, and tool/prompt catalog JSON.",
+   "tags": [
+    "extension-point",
+    "interface",
+    "mcp",
+    "tool-registry"
+   ],
+   "complexity": "complex",
+   "lineRange": [
+    34,
+    314
+   ]
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "type": "file",
+   "name": "McpToolBridge.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "summary": "Package-private adapter that exposes an McpToolProvider to the official MCP Java SDK server, defining tool/prompt specifications, tools/call semantics, error mapping and progress reporting once for both the Streamable HTTP and stdio transports.",
+   "tags": [
+    "adapter",
+    "service",
+    "mcp",
+    "sdk-integration",
+    "tested"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:McpToolBridge",
+   "type": "class",
+   "name": "McpToolBridge",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "summary": "Bridges provider JSON views (tool info, prompt info, initialize result) to SDK tool and prompt specifications, and holds the shared Jackson mapper and SDK JSON mapper.",
+   "tags": [
+    "adapter",
+    "mcp",
+    "sdk-integration",
+    "bridge"
+   ],
+   "complexity": "complex",
+   "lineRange": [
+    43,
+    240
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:build",
+   "type": "function",
+   "name": "build",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "summary": "Configures an SDK server spec with server identity/instructions from the provider, tools and prompts capabilities, and the tool and prompt specifications.",
+   "tags": [
+    "builder",
+    "configuration",
+    "mcp"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    76,
+    95
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:callTool",
+   "type": "function",
+   "name": "callTool",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "summary": "Handles a tools/call request: derives the session memory key, wires a progress sink, dispatches to the provider, and converts the outcome to a CallToolResult.",
+   "tags": [
+    "tool-dispatch",
+    "request-handler",
+    "mcp"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    118,
+    144
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:toCallToolResult",
+   "type": "function",
+   "name": "toCallToolResult",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "summary": "Maps provider content and/or a thrown-error message to an SDK CallToolResult, flagging ToolErrors content and exceptions as isError results.",
+   "tags": [
+    "serialization",
+    "error-handling",
+    "mcp"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    153,
+    177
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:progressSink",
+   "type": "function",
+   "name": "progressSink",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "summary": "Builds a progress consumer that sends notifications/progress for a client-supplied progress token, swallowing send failures.",
+   "tags": [
+    "progress",
+    "notifications",
+    "mcp"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    179,
+    194
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:getPrompt",
+   "type": "function",
+   "name": "getPrompt",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "summary": "Delegates prompts/get to the provider and maps the result to an SDK GetPromptResult, translating unknown prompt names to invalid-params errors.",
+   "tags": [
+    "prompts",
+    "request-handler",
+    "mcp"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    216,
+    227
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "type": "file",
+   "name": "McpToolBridgeTest.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "summary": "Unit tests for McpToolBridge covering argument passing and memory keys, progress notifications, result/error mapping, prompt delegation, and server identity derived from the provider initialize result.",
+   "tags": [
+    "test",
+    "unit-test",
+    "mcp",
+    "adapter"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:McpToolBridgeTest",
+   "type": "class",
+   "name": "McpToolBridgeTest",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "summary": "JUnit test class exercising McpToolBridge tool calls, result mapping, prompts and server info using TestTools and a stdio transport.",
+   "tags": [
+    "test",
+    "junit",
+    "mcp"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    24,
+    174
+   ]
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:callToolPassesArgumentsAndSessionMemoryKey",
+   "type": "function",
+   "name": "callToolPassesArgumentsAndSessionMemoryKey",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "summary": "Verifies tool arguments reach the provider and the memory key is prefixed with the session id.",
+   "tags": [
+    "test",
+    "unit-test",
+    "mcp"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    36,
+    50
+   ]
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:progressIsSentForAClientTokenAndSendFailuresAreSwallowed",
+   "type": "function",
+   "name": "progressIsSentForAClientTokenAndSendFailuresAreSwallowed",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "summary": "Verifies progress notifications are sent for a client progress token and send failures do not break the call.",
+   "tags": [
+    "test",
+    "unit-test",
+    "mcp"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    60,
+    76
+   ]
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:resultMapping",
+   "type": "function",
+   "name": "resultMapping",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "summary": "Checks toCallToolResult mapping for empty, thrown, ToolErrors and partial-then-error outcomes.",
+   "tags": [
+    "test",
+    "unit-test",
+    "mcp"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    78,
+    96
+   ]
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:getPromptDelegatesAndMapsUnknownNamesToInvalidParams",
+   "type": "function",
+   "name": "getPromptDelegatesAndMapsUnknownNamesToInvalidParams",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "summary": "Checks prompt retrieval delegates to the provider and unknown prompts raise invalid-params errors.",
+   "tags": [
+    "test",
+    "unit-test",
+    "mcp"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    107,
+    123
+   ]
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:serverIdentityAndInstructionsComeFromBuildInitializeResult",
+   "type": "function",
+   "name": "serverIdentityAndInstructionsComeFromBuildInitializeResult",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "summary": "Verifies server name, version and instructions are taken from an overridden buildInitializeResult.",
+   "tags": [
+    "test",
+    "unit-test",
+    "mcp"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    125,
+    153
+   ]
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:missingServerInfoFallsBackToProviderIdentity",
+   "type": "function",
+   "name": "missingServerInfoFallsBackToProviderIdentity",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "summary": "Verifies the bridge falls back to provider name/version when the initialize result has no serverInfo.",
+   "tags": [
+    "test",
+    "unit-test",
+    "mcp"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    155,
+    173
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "type": "file",
+   "name": "TestTools.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "summary": "Test fixture McpToolProvider implementation exposing sample tools (e.g. echo recording memory keys) with progress support and fixed server identity, shared by the service test suites.",
+   "tags": [
+    "test",
+    "fixture",
+    "mcp",
+    "tool-provider"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/service/TestTools.java:TestTools",
+   "type": "class",
+   "name": "TestTools",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "summary": "McpToolProvider test double that records memory keys seen by echo, reports progress via a thread-local sink, and defines a fixed set of tool definitions.",
+   "tags": [
+    "test",
+    "fixture",
+    "test-double"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    15,
+    100
+   ]
+  },
+  {
+   "id": "function:src/test/java/com/lantz/mcpserver/service/TestTools.java:toolDefinitions",
+   "type": "function",
+   "name": "toolDefinitions",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "summary": "Returns the ordered list of sample ToolDefinitions used by tests, including tools that echo, report progress and fail.",
+   "tags": [
+    "test",
+    "fixture",
+    "tool-definition"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    27,
+    80
+   ]
+  },
+  {
+   "id": "document:CLAUDE.md",
+   "type": "document",
+   "name": "CLAUDE.md",
+   "filePath": "CLAUDE.md",
+   "summary": "Developer/agent guide for the mcpserver library covering build and publish steps, dependency notes, source layout, architecture, implementing McpToolProvider, content block formats, MCP protocol handling, tool catalog caching, testing, and configuring HTTP vs stdio transports in a consuming app.",
+   "tags": [
+    "documentation",
+    "development",
+    "architecture",
+    "configuration"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "document:README.md",
+   "type": "document",
+   "name": "README.md",
+   "filePath": "README.md",
+   "summary": "User-facing README for the McpServer Framework with installation, a quick start (implement McpToolProvider, choose HTTP or stdio transport, configure Claude Code), core concepts, content blocks, a multi-tool example, tools/list catalog format, transport details, and build-from-source instructions.",
+   "tags": [
+    "documentation",
+    "entry-point",
+    "overview",
+    "api-reference"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "config:build.gradle",
+   "type": "config",
+   "name": "build.gradle",
+   "filePath": "build.gradle",
+   "summary": "Gradle build for the java-library com.lantz:mcpserver 2.1.0, depending on the official MCP Java SDK (mcp-core, mcp-json-jackson2) and com.lantz:mcp-api, with Spotless Google Java Format, PMD, JaCoCo 95% line/branch coverage gate, opt-in OWASP dependency check, javadoc expansion, and maven-local publishing.",
+   "tags": [
+    "build-system",
+    "configuration",
+    "gradle",
+    "code-quality",
+    "publishing"
+   ],
+   "complexity": "moderate",
+   "languageNotes": "Uses explicit dependency versions rather than BOM management so the published POM contains no versionless dependencies."
+  },
+  {
+   "id": "file:gradlew.bat",
+   "type": "file",
+   "name": "gradlew.bat",
+   "filePath": "gradlew.bat",
+   "summary": "Standard Gradle wrapper launcher for Windows that locates a Java runtime via JAVA_HOME or PATH and runs the wrapper jar to execute Gradle builds.",
+   "tags": [
+    "build-system",
+    "script",
+    "gradle-wrapper",
+    "windows"
+   ],
+   "complexity": "simple",
+   "languageNotes": "Batch script using :LABEL goto targets (findJavaFromJavaHome, execute, fail, mainEnd) for control flow."
+  },
+  {
+   "id": "config:pmd-ruleset.xml",
+   "type": "config",
+   "name": "pmd-ruleset.xml",
+   "filePath": "pmd-ruleset.xml",
+   "summary": "Custom PMD ruleset enabling Java bestpractices, codestyle, design, errorprone, multithreading, performance, and security categories with project-specific exclusions and tuned properties for rules like UseUtilityClass and TooManyStaticImports.",
+   "tags": [
+    "configuration",
+    "static-analysis",
+    "code-quality",
+    "pmd"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "config:settings.gradle",
+   "type": "config",
+   "name": "settings.gradle",
+   "filePath": "settings.gradle",
+   "summary": "Gradle settings declaring the root project name 'mcpserver'.",
+   "tags": [
+    "configuration",
+    "build-system",
+    "gradle"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:documentation/mcpserver-intro.pptx",
+   "type": "file",
+   "name": "mcpserver-intro.pptx",
+   "filePath": "documentation/mcpserver-intro.pptx",
+   "summary": "PowerPoint slide deck introducing the mcpserver library, its MCP transport support and how consuming applications plug in tools.",
+   "tags": [
+    "documentation",
+    "presentation",
+    "overview",
+    "binary"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:gradle/wrapper/gradle-wrapper.jar",
+   "type": "file",
+   "name": "gradle-wrapper.jar",
+   "filePath": "gradle/wrapper/gradle-wrapper.jar",
+   "summary": "Binary Gradle Wrapper bootstrap JAR that downloads and launches the pinned Gradle distribution for gradlew.",
+   "tags": [
+    "build-system",
+    "gradle-wrapper",
+    "binary",
+    "tooling"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "config:gradle/wrapper/gradle-wrapper.properties",
+   "type": "config",
+   "name": "gradle-wrapper.properties",
+   "filePath": "gradle/wrapper/gradle-wrapper.properties",
+   "summary": "Gradle Wrapper configuration pinning the Gradle 9.2.1 binary distribution URL, storage paths and network timeout.",
+   "tags": [
+    "configuration",
+    "build-system",
+    "gradle-wrapper"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "file:gradlew",
+   "type": "file",
+   "name": "gradlew",
+   "filePath": "gradlew",
+   "summary": "Standard POSIX shell Gradle Wrapper launcher that resolves JAVA_HOME and runs gradle-wrapper.jar to build the project with the pinned Gradle version.",
+   "tags": [
+    "build-system",
+    "script",
+    "gradle-wrapper",
+    "entry-point"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+   "type": "file",
+   "name": "org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+   "filePath": "src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+   "summary": "Spring Boot auto-configuration registration file listing McpAutoConfiguration so consuming applications get the MCP server beans automatically.",
+   "tags": [
+    "configuration",
+    "spring-boot",
+    "auto-configuration",
+    "service-loader"
+   ],
+   "complexity": "simple",
+   "languageNotes": "Spring Boot 3+ replaces spring.factories with this one-class-per-line imports file."
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/service/CapturingResponse.java",
+   "type": "file",
+   "name": "CapturingResponse.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/CapturingResponse.java",
+   "summary": "HttpServletResponse wrapper that captures status, headers and body written by the SDK so session recovery can run an internal initialize without touching the client's response.",
+   "tags": [
+    "servlet-wrapper",
+    "session-recovery",
+    "transport",
+    "utility",
+    "tested"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/service/CapturingResponse.java:CapturingResponse",
+   "type": "class",
+   "name": "CapturingResponse",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/CapturingResponse.java",
+   "summary": "Package-private response wrapper that records status, headers and written text in memory instead of forwarding them to the real response.",
+   "tags": [
+    "servlet-wrapper",
+    "session-recovery",
+    "decorator"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    15,
+    90
+   ]
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "type": "file",
+   "name": "JsonRpcErrorResponse.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "summary": "HttpServletResponse wrapper that holds back SDK transport-level 4xx/5xx errors and rewrites them as compact JSON-RPC error objects with the same HTTP status.",
+   "tags": [
+    "servlet-wrapper",
+    "error-handling",
+    "json-rpc",
+    "transport",
+    "tested"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:JsonRpcErrorResponse",
+   "type": "class",
+   "name": "JsonRpcErrorResponse",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "summary": "Response wrapper that buffers error responses (sendError or SDK-serialized McpError) and emits a JSON-RPC error body on finish, letting callers inspect errorStatus and retry.",
+   "tags": [
+    "servlet-wrapper",
+    "error-handling",
+    "json-rpc",
+    "decorator"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    23,
+    173
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:getWriter",
+   "type": "function",
+   "name": "getWriter",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "summary": "Returns a buffering writer for error responses and the real writer for successful ones.",
+   "tags": [
+    "servlet-wrapper",
+    "io",
+    "error-handling"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    68,
+    81
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:finish",
+   "type": "function",
+   "name": "finish",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "summary": "Commits a held-back error by writing the JSON-RPC error body with the original HTTP status; no-op for successful responses.",
+   "tags": [
+    "error-handling",
+    "json-rpc",
+    "serialization"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    97,
+    109
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:errorBody",
+   "type": "function",
+   "name": "errorBody",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "summary": "Builds the JSON-RPC error JSON from the HTTP status and the SDK's message, mapping unknown sessions to the session-not-found code.",
+   "tags": [
+    "error-handling",
+    "json-rpc",
+    "serialization"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    130,
+    172
+   ]
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "type": "file",
+   "name": "SessionRequest.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "summary": "HttpServletRequest wrapper used by session recovery to replace or remove the Mcp-Session-Id header and optionally substitute the body so a request can be replayed to the SDK transport.",
+   "tags": [
+    "servlet-wrapper",
+    "session-recovery",
+    "transport",
+    "replay",
+    "tested"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/service/SessionRequest.java:SessionRequest",
+   "type": "class",
+   "name": "SessionRequest",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "summary": "Request wrapper that overrides the session header and serves a buffered in-memory body via a nested ServletInputStream.",
+   "tags": [
+    "servlet-wrapper",
+    "session-recovery",
+    "decorator"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    21,
+    138
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/SessionRequest.java:getHeaders",
+   "type": "function",
+   "name": "getHeaders",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "summary": "Returns the overridden session id for the Mcp-Session-Id header and delegates other headers.",
+   "tags": [
+    "servlet-wrapper",
+    "header"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    53,
+    65
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/SessionRequest.java:getHeaderNames",
+   "type": "function",
+   "name": "getHeaderNames",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "summary": "Lists header names, adding or removing Mcp-Session-Id according to the replacement session id.",
+   "tags": [
+    "servlet-wrapper",
+    "header"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    67,
+    79
+   ]
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java",
+   "type": "file",
+   "name": "SseKeepAliveResponse.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java",
+   "summary": "Response wrapper that commits SDK SSE streams immediately with a stream-start comment and writes periodic keepalive comments between events while long tool calls run.",
+   "tags": [
+    "sse",
+    "keepalive",
+    "servlet-wrapper",
+    "transport",
+    "concurrency",
+    "tested"
+   ],
+   "complexity": "moderate",
+   "languageNotes": "Uses a nested Writer synchronized on Writer.lock to track SSE event boundaries so comments never interleave with partially written events."
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java:SseKeepAliveResponse",
+   "type": "class",
+   "name": "SseKeepAliveResponse",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java",
+   "summary": "Wraps a text/event-stream response, schedules keepalive comments on a shared scheduler and uses an event-boundary-aware writer so comments are only injected between events.",
+   "tags": [
+    "sse",
+    "keepalive",
+    "decorator",
+    "concurrency"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    27,
+    141
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java:getWriter",
+   "type": "function",
+   "name": "getWriter",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java",
+   "summary": "For SSE responses, wraps the writer with an event-boundary tracker, writes the stream-start comment and schedules keepalive comments; other responses pass through.",
+   "tags": [
+    "sse",
+    "keepalive",
+    "io"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    51,
+    71
+   ]
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java",
+   "type": "file",
+   "name": "StdioTransportProvider.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java",
+   "summary": "Single-session, write-only MCP stdio transport provider for the SDK server that serializes each outbound message as one JSON line, leaving input reading to StdioMcpServer.",
+   "tags": [
+    "transport",
+    "stdio",
+    "mcp-sdk",
+    "service",
+    "tested"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java:StdioTransportProvider",
+   "type": "class",
+   "name": "StdioTransportProvider",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java",
+   "summary": "Implements the SDK McpServerTransportProvider for a single stdio session, writing JSON-RPC messages line by line and exposing the session for synchronous driving.",
+   "tags": [
+    "transport",
+    "stdio",
+    "mcp-sdk",
+    "adapter"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    26,
+    119
+   ]
+  },
+  {
+   "id": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "file",
+   "name": "McpService.java",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "summary": "Core MCP Streamable HTTP service built on the official MCP Java SDK: owns the servlet transport and McpSyncServer, adds Origin validation, SSE keepalive, JSON-RPC error rewriting and optional session recovery for unknown session ids.",
+   "tags": [
+    "service",
+    "mcp",
+    "transport",
+    "session-recovery",
+    "security",
+    "tested"
+   ],
+   "complexity": "complex",
+   "languageNotes": "Implements AutoCloseable and composes several servlet wrappers (decorator pattern) around the SDK transport rather than relying on SDK internals."
+  },
+  {
+   "id": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
+   "type": "class",
+   "name": "McpService",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "summary": "Public service that handles POST/DELETE /mcp via the SDK transport, validating Origin, keeping SSE streams alive, converting errors to JSON-RPC and transparently recovering unknown sessions.",
+   "tags": [
+    "service",
+    "mcp",
+    "transport",
+    "session-recovery"
+   ],
+   "complexity": "complex",
+   "lineRange": [
+    56,
+    345
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
+   "type": "function",
+   "name": "McpService",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "summary": "Full constructor: builds the SDK Streamable HTTP transport with origin validator and session sweep interval, then builds the sync server from the McpToolProvider via McpToolBridge.",
+   "tags": [
+    "constructor",
+    "factory",
+    "mcp-sdk"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    160,
+    178
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:originValidator",
+   "type": "function",
+   "name": "originValidator",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "summary": "Builds the Origin header validator allowing loopback origins plus configured extras, or a no-op validator when '*' is configured.",
+   "tags": [
+    "security",
+    "validation",
+    "dns-rebinding"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    187,
+    205
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handle",
+   "type": "function",
+   "name": "handle",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "summary": "Entry point for each MCP HTTP request; dispatches directly, with session recovery for POST, or maps DELETE to the recovered server session.",
+   "tags": [
+    "api-handler",
+    "session-recovery",
+    "entry-point"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    226,
+    239
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:dispatch",
+   "type": "function",
+   "name": "dispatch",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "summary": "Runs one request through the SDK transport wrapped in JsonRpcErrorResponse and SseKeepAliveResponse, stopping keepalive afterwards.",
+   "tags": [
+    "transport",
+    "sse",
+    "error-handling"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    242,
+    255
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:postWithRecovery",
+   "type": "function",
+   "name": "postWithRecovery",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "summary": "Buffers the POST body (413 if too large), dispatches it, and on a 404 recovers the session and replays the request.",
+   "tags": [
+    "session-recovery",
+    "replay",
+    "api-handler"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    257,
+    277
+   ]
+  },
+  {
+   "id": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:recover",
+   "type": "function",
+   "name": "recover",
+   "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "summary": "Under a lock, performs an internal initialize and initialized notification to create a stand-in server session for an unknown client session id.",
+   "tags": [
+    "session-recovery",
+    "concurrency",
+    "mcp"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    284,
+    317
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+   "type": "file",
+   "name": "McpToolProviderTest.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+   "summary": "Extensive unit tests for the McpToolProvider default methods: tool lookup and dispatch, tool/prompt catalog JSON generation and caching, prompt rendering and initialize result capabilities.",
+   "tags": [
+    "test",
+    "unit-test",
+    "tool-provider",
+    "prompts"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java:McpToolProviderTest",
+   "type": "class",
+   "name": "McpToolProviderTest",
+   "filePath": "src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+   "summary": "JUnit test class with ~45 cases covering McpToolProvider tool matching, case-insensitive dispatch, input schema generation, prompt catalog and prompt message building.",
+   "tags": [
+    "test",
+    "unit-test",
+    "tool-provider"
+   ],
+   "complexity": "complex",
+   "lineRange": [
+    18,
+    488
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+   "type": "file",
+   "name": "McpControllerTest.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+   "summary": "Small unit test verifying McpController hands POST and DELETE /mcp to McpService and answers GET with 405.",
+   "tags": [
+    "test",
+    "unit-test",
+    "controller",
+    "api-handler"
+   ],
+   "complexity": "simple"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:McpControllerTest",
+   "type": "class",
+   "name": "McpControllerTest",
+   "filePath": "src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+   "summary": "Tests that the controller delegates to a mocked McpService and rejects GET.",
+   "tags": [
+    "test",
+    "unit-test",
+    "controller"
+   ],
+   "complexity": "simple",
+   "lineRange": [
+    19,
+    35
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "type": "file",
+   "name": "McpHttpIntegrationTest.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "summary": "Spring Boot integration test exercising the full MCP Streamable HTTP endpoint with a LangChain4j MCP client and raw HTTP: tools, prompts, errors, session handling, protocol negotiation, SSE progress and Origin checks.",
+   "tags": [
+    "test",
+    "integration-test",
+    "mcp",
+    "http",
+    "sse"
+   ],
+   "complexity": "complex"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java:McpHttpIntegrationTest",
+   "type": "class",
+   "name": "McpHttpIntegrationTest",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "summary": "End-to-end test class with helpers for raw JSON-RPC POSTs and SSE event parsing, plus ~25 protocol conformance scenarios.",
+   "tags": [
+    "test",
+    "integration-test",
+    "mcp"
+   ],
+   "complexity": "complex",
+   "lineRange": [
+    48,
+    457
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+   "type": "file",
+   "name": "McpServiceTest.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+   "summary": "Unit tests for McpService covering Origin validator rules, service lifecycle, unknown-session notifications and session recovery decoding behaviour.",
+   "tags": [
+    "test",
+    "unit-test",
+    "security",
+    "session-recovery"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:McpServiceTest",
+   "type": "class",
+   "name": "McpServiceTest",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+   "summary": "Tests origin validation, creation/close and session recovery vs. 404 behaviour of McpService.",
+   "tags": [
+    "test",
+    "unit-test",
+    "security"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    17,
+    110
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/service/SseKeepAliveResponseTest.java",
+   "type": "file",
+   "name": "SseKeepAliveResponseTest.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/SseKeepAliveResponseTest.java",
+   "summary": "Unit tests for SseKeepAliveResponse verifying stream-start and keepalive comments, comment placement between events, broken-connection reporting and pass-through for non-SSE responses.",
+   "tags": [
+    "test",
+    "unit-test",
+    "sse",
+    "keepalive"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/service/SseKeepAliveResponseTest.java:SseKeepAliveResponseTest",
+   "type": "class",
+   "name": "SseKeepAliveResponseTest",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/SseKeepAliveResponseTest.java",
+   "summary": "Tests keepalive scheduling and event-boundary-aware comment writing of SseKeepAliveResponse.",
+   "tags": [
+    "test",
+    "unit-test",
+    "sse"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    17,
+    122
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+   "type": "file",
+   "name": "StdioMcpServerTest.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+   "summary": "Unit tests for the stdio MCP server: initialize negotiation, ordered handling of tools/prompts/ping, parse errors on malformed lines, and termination on I/O failures.",
+   "tags": [
+    "test",
+    "unit-test",
+    "stdio",
+    "transport"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:StdioMcpServerTest",
+   "type": "class",
+   "name": "StdioMcpServerTest",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+   "summary": "Drives StdioMcpServer with in-memory streams and TestTools to verify stdio protocol handling.",
+   "tags": [
+    "test",
+    "unit-test",
+    "stdio"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    17,
+    143
+   ]
+  },
+  {
+   "id": "file:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+   "type": "file",
+   "name": "TransportWrappersTest.java",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+   "summary": "Unit tests for the servlet wrappers JsonRpcErrorResponse, CapturingResponse and SessionRequest, plus McpService's 413 response for oversized bodies under session recovery.",
+   "tags": [
+    "test",
+    "unit-test",
+    "servlet-wrapper",
+    "error-handling"
+   ],
+   "complexity": "moderate"
+  },
+  {
+   "id": "class:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java:TransportWrappersTest",
+   "type": "class",
+   "name": "TransportWrappersTest",
+   "filePath": "src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+   "summary": "Tests JSON-RPC error rewriting, response capturing, header/body replacement and the oversized-body path.",
+   "tags": [
+    "test",
+    "unit-test",
+    "servlet-wrapper"
+   ],
+   "complexity": "moderate",
+   "lineRange": [
+    18,
+    174
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/controller/McpController.java:McpController",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/controller/McpController.java:McpController",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:StdioMcpServer",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:run",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:handleLine",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:StdioMcpServer",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:run",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java:McpAutoConfigurationTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java:SessionRecoveryIntegrationTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java:SwitchableService",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:run",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "class:src/main/java/com/lantz/mcpserver/controller/McpController.java:McpController",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handle",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
+   "target": "class:src/main/java/com/lantz/mcpserver/controller/McpController.java:McpController",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java:StdioMcpServer",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "class:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java:SwitchableService",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
+   "type": "inherits",
+   "direction": "forward",
+   "weight": 0.9
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:McpToolBridge",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:build",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:callTool",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:toCallToolResult",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:progressSink",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:getPrompt",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "class:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:McpToolBridge",
+   "target": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:callTool",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:McpToolBridgeTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "target": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:callToolPassesArgumentsAndSessionMemoryKey",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "target": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:progressIsSentForAClientTokenAndSendFailuresAreSwallowed",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "target": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:resultMapping",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "target": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:getPromptDelegatesAndMapsUnknownNamesToInvalidParams",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "target": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:serverIdentityAndInstructionsComeFromBuildInitializeResult",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "target": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:missingServerInfoFallsBackToProviderIdentity",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:resultMapping",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:toCallToolResult",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java:callToolPassesArgumentsAndSessionMemoryKey",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java:callTool",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/service/TestTools.java:TestTools",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/service/TestTools.java:TestTools",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "target": "function:src/test/java/com/lantz/mcpserver/service/TestTools.java:toolDefinitions",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "target": "function:src/test/java/com/lantz/mcpserver/service/TestTools.java:toolDefinitions",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "class:src/test/java/com/lantz/mcpserver/service/TestTools.java:TestTools",
+   "target": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
+   "type": "implements",
+   "direction": "forward",
+   "weight": 0.9
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "type": "documents",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:CLAUDE.md",
+   "target": "config:build.gradle",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "document:README.md",
+   "target": "config:build.gradle",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "config:pmd-ruleset.xml",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:build.gradle",
+   "target": "config:settings.gradle",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "config:pmd-ruleset.xml",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:pmd-ruleset.xml",
+   "target": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:settings.gradle",
+   "target": "config:build.gradle",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:gradlew.bat",
+   "target": "config:gradle/wrapper/gradle-wrapper.properties",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:gradlew.bat",
+   "target": "config:build.gradle",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:gradlew.bat",
+   "target": "file:gradlew",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "config:gradle/wrapper/gradle-wrapper.properties",
+   "target": "file:gradlew",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "config:gradle/wrapper/gradle-wrapper.properties",
+   "target": "file:gradle/wrapper/gradle-wrapper.jar",
+   "type": "configures",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:gradlew",
+   "target": "file:gradle/wrapper/gradle-wrapper.jar",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:documentation/mcpserver-intro.pptx",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:documentation/mcpserver-intro.pptx",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/CapturingResponse.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/CapturingResponse.java:CapturingResponse",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:JsonRpcErrorResponse",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:getWriter",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:finish",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:errorBody",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:finish",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:errorBody",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/SessionRequest.java:SessionRequest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/SessionRequest.java:getHeaders",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/SessionRequest.java:getHeaderNames",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java:SseKeepAliveResponse",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java:getWriter",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java:StdioTransportProvider",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "type": "related",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "class:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:originValidator",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handle",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handle",
+   "type": "exports",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:dispatch",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:postWithRecovery",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:recover",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:McpService",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:originValidator",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handle",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:dispatch",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handle",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:postWithRecovery",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:postWithRecovery",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:dispatch",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:postWithRecovery",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:recover",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:handle",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:finish",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:postWithRecovery",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java:finish",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "function:src/main/java/com/lantz/mcpserver/service/McpService.java:dispatch",
+   "target": "function:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java:getWriter",
+   "type": "calls",
+   "direction": "forward",
+   "weight": 0.8
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/CapturingResponse.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java:McpToolProviderTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java:McpControllerTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "type": "imports",
+   "direction": "forward",
+   "weight": 0.7
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java:McpHttpIntegrationTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java:McpServiceTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/CapturingResponse.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/SseKeepAliveResponseTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/service/SseKeepAliveResponseTest.java:SseKeepAliveResponseTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/SseKeepAliveResponseTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java:StdioMcpServerTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+   "target": "class:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java:TransportWrappersTest",
+   "type": "contains",
+   "direction": "forward",
+   "weight": 1.0
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/CapturingResponse.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+   "type": "tested_by",
+   "direction": "forward",
+   "weight": 0.5
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/TestTools.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "class:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java:McpAutoConfiguration",
+   "target": "class:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java:McpToolProvider",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+   "target": "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  },
+  {
+   "source": "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+   "target": "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+   "type": "depends_on",
+   "direction": "forward",
+   "weight": 0.6
+  }
+ ],
+ "layers": [
+  {
+   "id": "layer:api",
+   "name": "API Layer",
+   "description": "The thin HTTP entry point (McpController) exposing the MCP Streamable HTTP transport at POST/GET/DELETE /mcp and delegating to McpService, plus its MockMvc unit tests.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/controller/McpController.java",
+    "file:src/test/java/com/lantz/mcpserver/controller/McpControllerTest.java"
+   ]
+  },
+  {
+   "id": "layer:service",
+   "name": "Service Layer",
+   "description": "Transport and protocol plumbing built on the official MCP Java SDK: McpService (Streamable HTTP handling with session recovery and SSE keep-alive), StdioMcpServer/StdioTransportProvider (stdin/stdout transport), McpToolBridge (adapting McpToolProvider tools to SDK tool specifications), and the servlet request/response wrappers CapturingResponse, JsonRpcErrorResponse, SessionRequest and SseKeepAliveResponse, together with their unit/integration tests and the TestTools fixture.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/service/McpService.java",
+    "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+    "file:src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java",
+    "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
+    "file:src/main/java/com/lantz/mcpserver/service/CapturingResponse.java",
+    "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+    "file:src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+    "file:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java",
+    "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/SseKeepAliveResponseTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/TestTools.java"
+   ]
+  },
+  {
+   "id": "layer:extension-point",
+   "name": "Extension Point (McpToolProvider)",
+   "description": "The library's public contract, McpToolProvider, that consuming applications implement to supply tool definitions and handlers which McpToolBridge exposes through the MCP SDK, plus its default-method test suite.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java",
+    "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java"
+   ]
+  },
+  {
+   "id": "layer:config",
+   "name": "Configuration & Wiring",
+   "description": "Spring Boot auto-configuration (McpAutoConfiguration) that builds the SDK server and selects the Streamable HTTP vs. stdio transport based on classpath and the mcp.server.http property, its tests, and the AutoConfiguration.imports registration file that activates it.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+    "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+    "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+   ]
+  },
+  {
+   "id": "layer:infrastructure",
+   "name": "Build Infrastructure",
+   "description": "Gradle build tooling and quality-gate configuration for publishing this java-library artifact (com.lantz:mcpserver): the Gradle wrapper scripts/jar/properties, build.gradle, settings.gradle, and the PMD ruleset.",
+   "nodeIds": [
+    "config:build.gradle",
+    "config:settings.gradle",
+    "config:pmd-ruleset.xml",
+    "config:gradle/wrapper/gradle-wrapper.properties",
+    "file:gradle/wrapper/gradle-wrapper.jar",
+    "file:gradlew",
+    "file:gradlew.bat"
+   ]
+  },
+  {
+   "id": "layer:documentation",
+   "name": "Documentation",
+   "description": "Project documentation covering the library's architecture and integration for internal developers (CLAUDE.md), public-facing usage for consumers (README.md), and an onboarding slide deck.",
+   "nodeIds": [
+    "document:CLAUDE.md",
+    "document:README.md",
+    "file:documentation/mcpserver-intro.pptx"
+   ]
+  }
+ ],
+ "tour": [
+  {
+   "order": 1,
+   "title": "Project Overview",
+   "description": "Start with the README to learn what the McpServer Framework is: a lightweight Spring Boot library that turns any application into an MCP server, supporting both Streamable HTTP (POST /mcp) and stdio transports. The protocol itself is implemented by the official MCP Java SDK 2.1.0; this library's job is to adapt your tools to it so consumers only define what their tools do. CLAUDE.md complements it with build, publish and source-layout notes for developers.",
+   "nodeIds": [
+    "document:README.md",
+    "document:CLAUDE.md"
+   ]
+  },
+  {
+   "order": 2,
+   "title": "Auto-Configuration Entry Point",
+   "description": "Because this is a library, there is no main class; Spring Boot discovers McpAutoConfiguration through the AutoConfiguration.imports registration file. The auto-configuration builds the SDK server and picks a transport: servlet apps with Spring MVC (or mcp.server.http=true) get McpService and McpController, while non-web apps or mcp.server.http=false get the stdio StdioMcpServer. Every other component in the tour is wired from here.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
+    "file:src/main/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports"
+   ],
+   "languageLesson": "Spring Boot auto-configuration uses META-INF/spring/...AutoConfiguration.imports to list configuration classes, and conditional annotations such as @ConditionalOnProperty and @ConditionalOnClass decide which beans get created, so a dependency can configure itself based on the host application's classpath and properties."
+  },
+  {
+   "order": 3,
+   "title": "The McpToolProvider Extension Point",
+   "description": "McpToolProvider is the library's public contract and the most depended-upon type in the graph. Consumers implement just toolDefinitions(), returning ToolDefinition objects from the framework-free mcp-api module; default methods supply tool lookup, dispatch, and tool/prompt catalog building. Everything the transports from Step 2 expose ultimately flows through this interface.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/config/McpToolProvider.java"
+   ],
+   "languageLesson": "Java interfaces with default methods let a library ship rich behavior behind a single abstract method, so implementers write one method while still overriding defaults when they need custom behavior."
+  },
+  {
+   "order": 4,
+   "title": "Bridging to the MCP SDK",
+   "description": "McpToolBridge is the package-private adapter that turns an McpToolProvider into tool and prompt specifications the official MCP Java SDK server understands. It handles argument passing, progress notifications, and mapping tool results and errors into MCP responses. This is the seam where the library's own model (Step 3) meets the SDK, which both transports below reuse.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/service/McpToolBridge.java"
+   ]
+  },
+  {
+   "order": 5,
+   "title": "HTTP Transport: Controller",
+   "description": "In HTTP mode, McpController is the thin Spring MVC entry point mapped at /mcp. POST and DELETE requests are handed straight to McpService, while GET answers 405, keeping the controller free of protocol logic. It is the network-facing front door selected by the auto-configuration in Step 2.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/controller/McpController.java"
+   ]
+  },
+  {
+   "order": 6,
+   "title": "HTTP Transport: McpService",
+   "description": "McpService is the core Streamable HTTP service and the file with the widest scope in the project. It owns the SDK servlet transport and the McpSyncServer built around McpToolBridge (Step 4), validates Origin headers, manages the service lifecycle, and implements optional session recovery so clients survive server restarts. Requests from McpController (Step 5) are delegated here before reaching the SDK.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/service/McpService.java"
+   ]
+  },
+  {
+   "order": 7,
+   "title": "Servlet Wrappers",
+   "description": "McpService shapes the SDK's raw servlet behavior using a set of small request and response wrappers. SessionRequest rewrites or removes the Mcp-Session-Id header and CapturingResponse buffers SDK output so session recovery can retry; JsonRpcErrorResponse turns transport-level 4xx/5xx errors into compact JSON-RPC errors; SseKeepAliveResponse commits SSE streams immediately and writes periodic keepalive comments so idle connections are not dropped.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/service/SessionRequest.java",
+    "file:src/main/java/com/lantz/mcpserver/service/CapturingResponse.java",
+    "file:src/main/java/com/lantz/mcpserver/service/JsonRpcErrorResponse.java",
+    "file:src/main/java/com/lantz/mcpserver/service/SseKeepAliveResponse.java"
+   ],
+   "languageLesson": "The Servlet API's HttpServletRequestWrapper and HttpServletResponseWrapper apply the decorator pattern: you override only the methods you need (headers, output stream) and delegate the rest, letting you intercept a third-party library's I/O without changing its code."
+  },
+  {
+   "order": 8,
+   "title": "Stdio Transport",
+   "description": "For subprocess-launched tools, StdioMcpServer is a CommandLineRunner that reads newline-delimited JSON-RPC from stdin and feeds it into the same SDK server and McpToolBridge used by HTTP mode. StdioTransportProvider is its single-session, write-only transport that serializes each outbound message to stdout. Together they show that the transport choice from Step 2 changes only the plumbing, not the tool logic.",
+   "nodeIds": [
+    "file:src/main/java/com/lantz/mcpserver/service/StdioMcpServer.java",
+    "file:src/main/java/com/lantz/mcpserver/service/StdioTransportProvider.java"
+   ]
+  },
+  {
+   "order": 9,
+   "title": "Unit Tests for the Core",
+   "description": "The unit tests pin down the contract pieces from Steps 3-4. McpToolProviderTest covers the default methods (lookup, dispatch, catalog JSON), McpToolBridgeTest checks argument passing, progress and error mapping, and TestTools is a reusable fixture provider that the integration tests also use.",
+   "nodeIds": [
+    "file:src/test/java/com/lantz/mcpserver/config/McpToolProviderTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/TestTools.java"
+   ]
+  },
+  {
+   "order": 10,
+   "title": "Transport and Wiring Tests",
+   "description": "These tests verify the transport layer from Steps 5-8 in isolation. McpAutoConfigurationTest confirms which beans exist in each transport mode, McpServiceTest covers Origin validation and lifecycle, TransportWrappersTest and SseKeepAliveResponseTest exercise the servlet wrappers, and StdioMcpServerTest drives initialize, ordered request handling, and parse errors over stdio.",
+   "nodeIds": [
+    "file:src/test/java/com/lantz/mcpserver/config/McpAutoConfigurationTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/McpServiceTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/TransportWrappersTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/SseKeepAliveResponseTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/StdioMcpServerTest.java"
+   ]
+  },
+  {
+   "order": 11,
+   "title": "End-to-End Integration Tests",
+   "description": "McpHttpIntegrationTest boots a real Spring Boot server and talks to it with a LangChain4j MCP client, proving the full HTTP path from controller to tool works with an independent client. SessionRecoveryIntegrationTest runs a server on a random port and simulates restarts to verify the session-recovery behavior built into McpService (Step 6).",
+   "nodeIds": [
+    "file:src/test/java/com/lantz/mcpserver/service/McpHttpIntegrationTest.java",
+    "file:src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java"
+   ]
+  },
+  {
+   "order": 12,
+   "title": "Build and Quality Gates",
+   "description": "build.gradle defines the java-library artifact com.lantz:mcpserver 2.1.0: the MCP SDK and mcp-api as dependencies, Spring and SLF4J as compileOnly so the host app supplies them, and publishing to Maven Local. settings.gradle names the project, the wrapper properties pin Gradle 9.2.1, and pmd-ruleset.xml enforces static-analysis rules across the code you have just toured.",
+   "nodeIds": [
+    "config:build.gradle",
+    "config:settings.gradle",
+    "config:gradle/wrapper/gradle-wrapper.properties",
+    "config:pmd-ruleset.xml"
+   ],
+   "languageLesson": "In Gradle's java-library plugin, 'api' dependencies leak onto consumers' compile classpaths, 'implementation' stays internal, and 'compileOnly' is available at compile time but must be provided at runtime, which is how a library avoids pinning its host's Spring version."
+  }
+ ]
 }

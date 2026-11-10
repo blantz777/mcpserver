@@ -13,8 +13,13 @@ capabilities. Both transport modes are supported out of the box:
 - **Stdio** — launches as a subprocess managed by the MCP client; ideal for local tools that
   run on demand and require no always-on server
 
-Transport selection is controlled by a single property: set `mcp.server.http=true` for HTTP
-mode, or omit it (the default) for stdio mode.
+Transport selection: a servlet web application with Spring MVC gets HTTP mode by default
+(`mcp.server.http=true` or absent); an application without Spring MVC, or one that sets
+`mcp.server.http=false`, gets stdio mode.
+
+The protocol itself (JSON-RPC, lifecycle, version negotiation, sessions) is implemented by the
+official MCP Java SDK (`io.modelcontextprotocol.sdk:mcp-core` 2.1.0); this library adapts your
+`McpToolProvider` to it.
 
 The entire protocol surface — `initialize` handshake, `tools/list` catalog, `tools/call`
 dispatch, `prompts/list` slash commands, session ID management, and graceful error responses —
@@ -23,14 +28,15 @@ they are advertised and invoked.
 
 **Light footprint.** Spring (`spring-webmvc`, `spring-boot`) and SLF4J are `compileOnly` —
 provided by your app at runtime. The library itself brings two `api` dependencies transitively:
-`jackson-databind` and `com.lantz:mcpclient` (the latter supplies the shared `ToolDefinition` /
-`ToolParameter` / `ToolExecutor` types).
+`jackson-databind` and `com.lantz:mcp-api` (the framework-free tool model: `ToolDefinition` /
+`ToolParameter` / `ToolExecutor` / `ToolErrors`).
 
 ---
 
 ## Installation
 
-Published to local Maven. Add to your project:
+Published to local Maven (`./gradlew publishToMavenLocal`). Builds inside the
+`~/git/ai/cluster-build` composite get it from source instead. Add to your project:
 
 **`build.gradle`**
 ```groovy
@@ -40,7 +46,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'com.lantz:mcpserver:1.6.0'
+    implementation 'com.lantz:mcpserver:2.1.0'
 }
 ```
 
@@ -49,7 +55,7 @@ dependencies {
 <dependency>
     <groupId>com.lantz</groupId>
     <artifactId>mcpserver</artifactId>
-    <version>1.6.0</version>
+    <version>2.1.0</version>
 </dependency>
 ```
 
@@ -91,10 +97,10 @@ public class MyTools implements McpToolProvider {
 Set `mcp.server.http` in your `application.properties`:
 
 ```properties
-# HTTP transport — serves POST /mcp over the network
+# HTTP transport — serves POST /mcp over the network (default in a Spring MVC web app)
 mcp.server.http=true
 
-# Stdio transport (default when property is absent or false)
+# Stdio transport (default without Spring MVC; set false to force it in a web app)
 # mcp.server.http=false
 ```
 
@@ -133,7 +139,7 @@ Add to `~/.claude/settings.json`:
 
 ## Core concepts
 
-### `ToolDefinition` — `com.lantz.mcpserver.pojo` (provided by the mcpclient dependency)
+### `ToolDefinition` — `com.lantz.mcp.api` (provided by the mcp-api dependency)
 
 Each tool is fully self-contained in a `ToolDefinition`:
 
@@ -161,7 +167,7 @@ ToolDefinition.of(
         // ... do work ...
         return buildTextContent("Result: " + value);
     }
-    // optional 6th arg: needsNarration (boolean, default false)
+    // optional 6th arg: source (String) — the MCP server or system that owns the tool
     // pass true if the result is structured data that should be narrated by an LLM
 )
 ```
@@ -194,26 +200,29 @@ mcpServerVersion()             ← override for a custom server version  (option
 @Override public String mcpServerVersion() { return "2.1.0"; }
 ```
 
-### `McpController` — `com.lantz.mcpserver.controller`
+### `McpController` / `McpService` — `com.lantz.mcpserver.controller` / `.service`
 
-A thin `@RestController @RequestMapping("/mcp")` with two responsibilities: accepting
-`POST /mcp` and returning 405 for `GET /mcp`. All JSON-RPC logic is in `McpService`.
-
-### `McpService` — `com.lantz.mcpserver.service`
-
-Handles all MCP JSON-RPC dispatch:
+Since 2.1.0 the protocol is implemented by the official
+[MCP Java SDK](https://github.com/modelcontextprotocol/java-sdk) (`io.modelcontextprotocol.sdk:mcp-core`
+2.1.0 + `mcp-json-jackson2`). `McpController` maps `POST`/`DELETE /mcp` to `McpService`, which hands
+the raw request to the SDK's servlet Streamable HTTP transport; `GET /mcp` returns 405.
+`StdioMcpServer` runs the same SDK server over stdin/stdout. Your `McpToolProvider` supplies the
+tools (`getToolInfo()`), prompts (`getPromptInfo()` / `getPrompt()`), tool execution
+(`dispatchToolCall()`) and server identity (`buildInitializeResult()`'s `serverInfo` and optional
+`instructions`).
 
 | Request | Behaviour |
 |---------|-----------|
-| `POST /mcp` — `initialize` | Handshake; assigns `Mcp-Session-Id` header |
-| `POST /mcp` — `notifications/*` (no `id`) | 202 No Content |
-| `POST /mcp` — `ping` | Empty result |
-| `POST /mcp` — `tools/list` | Delegates to `McpToolProvider.getToolInfo()` |
-| `POST /mcp` — `tools/call` | Delegates to `McpToolProvider.dispatchToolCall()` |
-| `POST /mcp` — `prompts/list` | Delegates to `McpToolProvider.getPromptInfo()` — enables slash commands in Claude Code |
-| `POST /mcp` — `prompts/get` | Delegates to `McpToolProvider.getPrompt()` |
-| `POST /mcp` — unknown method | JSON-RPC error `-32601` |
-| `GET /mcp` | 405 Method Not Allowed (no SSE channel) |
+| `initialize` | Protocol version negotiated by the SDK; HTTP assigns `Mcp-Session-Id` |
+| `notifications/*` | 202 |
+| `ping`, `logging/setLevel` | Handled by the SDK |
+| `tools/list`, `tools/call` | From `getToolInfo()` / `dispatchToolCall()`; a thrown exception or a `ToolErrors` block → `isError: true` |
+| `prompts/list`, `prompts/get` | From `getPromptInfo()` / `getPrompt()` (both transports); unknown prompt → `-32602` |
+| unknown method | JSON-RPC error `-32601` |
+| `DELETE /mcp` | Ends the session |
+| `GET /mcp` | 405 (no server-initiated SSE stream) |
+
+Advertised capabilities: `tools`, `prompts`, and `logging` (implemented by the SDK) — nothing else.
 
 ---
 
@@ -355,19 +364,37 @@ The catalog is cached per `McpToolProvider` implementation class. Clear
 
 ---
 
-## Transport details (MCP 2024-11-05)
+## Transport details
 
-The server implements the **Streamable HTTP** transport from the MCP spec version `2024-11-05`:
+**Streamable HTTP** (`mcp.server.http=true`, servlet web apps):
 
-- All client messages are `POST /mcp` with `Content-Type: application/json`
-- Most methods get a synchronous JSON response. For `tools/call`, when the client sends
-  `Accept: text/event-stream` the response is an SSE stream on that same POST — periodic
-  keepalive comments hold the connection open while the tool runs, optional
-  `notifications/progress` events report progress, and a final `data:` event carries the
-  JSON-RPC result
-- `GET /mcp → 405` signals there is no persistent SSE *subsidiary* channel (the SSE for a tool
-  call rides on the POST itself)
-- Each `initialize` response includes a `Mcp-Session-Id` header; pass it back on subsequent requests to enable session-scoped memory in `dispatchToolCall`'s `memoryKey` parameter
+- Protocol versions 2025-03-26, 2025-06-18 and 2025-11-25 (the latest is answered to a client that
+  asks for anything else). 2024-11-05 did not define Streamable HTTP and is not offered over HTTP.
+- `POST /mcp` with `Content-Type: application/json` (else 415) and an `Accept` listing both
+  `application/json` and `text/event-stream` (else 400).
+- Sessions: every request after `initialize` must carry the `Mcp-Session-Id` it returned — missing
+  → 400, unknown/expired/deleted → 404 (clients re-initialize). Idle sessions are evicted after
+  12–24 h. Opt-in `mcp.server.session-recovery=true` (default `false`, spec-compliant): a POST with
+  an *unknown* session id (e.g. issued before a restart — the TypeScript SDK client does not
+  re-initialize on 404) is served on a session the server creates for it via an internal
+  `initialize` (latest protocol version, empty client capabilities); one WARN per recovered
+  session. A missing header is still 400.
+- Transport errors (400/403/404/413/415/5xx) always have a small JSON-RPC body, never a stack
+  trace: `{"jsonrpc":"2.0","error":{"code":-32001,"message":"Session not found"},"id":null}`
+  (codes: -32700 parse error, -32600 bad request/415/413, -32000 forbidden Origin / shutting down,
+  -32001 unknown session, -32603 internal). The session id is the `memoryKey` passed to `dispatchToolCall` (`mcp:<session-id>`).
+- Every request is answered on an SSE stream. The stream opens with `: stream-start` and carries a
+  `: keepalive` comment every 15 s while a tool runs; `notifications/progress` events are sent
+  (via `onToolCallProgress`) only when the client supplied a `progressToken`.
+- **Origin validation** (DNS-rebinding protection): requests without `Origin`, or from a loopback
+  origin (`localhost`, `127.0.0.1`, `[::1]`, any port, http/https) are accepted; others must be
+  listed in `mcp.server.allowed-origins` (comma-separated, `http://host:*` wildcard port, `*` =
+  allow all) or get 403.
+
+**stdio** (`mcp.server.http=false`, or no Spring MVC): newline-delimited JSON-RPC; versions
+2024-11-05 through 2025-11-25; messages handled one at a time in order; a malformed line gets a
+`-32700` parse error and is skipped; the runner returns when stdin closes. `memoryKey` is
+`stdio:<session-id>`.
 
 ---
 
@@ -375,9 +402,12 @@ The server implements the **Streamable HTTP** transport from the MCP spec versio
 
 ```bash
 ./gradlew build                  # compile + test + coverage check (LINE & BRANCH ≥ 0.95)
-./gradlew publishToMavenLocal    # install to ~/.m2/repository
+./gradlew publishToMavenLocal    # install to ~/.m2/repository (standalone consumers only)
 ./gradlew jacocoTestReport       # HTML coverage report → build/reports/jacoco/
 ```
+
+In the cluster workspace use the composite build instead: `cd ~/git/ai/cluster-build &&
+./check-all.sh mcpserver` checks this library and every build that depends on it.
 
 ---
 

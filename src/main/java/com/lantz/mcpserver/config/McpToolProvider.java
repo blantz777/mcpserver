@@ -4,8 +4,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.lantz.mcpserver.pojo.ToolDefinition;
-import com.lantz.mcpserver.pojo.ToolParameter;
+import com.lantz.mcp.api.ToolDefinition;
+import com.lantz.mcp.api.ToolParameter;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -35,8 +35,12 @@ public interface McpToolProvider {
 
   // ── Protocol constant ─────────────────────────────────────────────────────
 
-  /** MCP protocol version implemented by this library. */
-  String PROTOCOL_VERSION = "2024-11-05";
+  /**
+   * Latest MCP protocol version supported by this library. Informational: the transports (MCP Java
+   * SDK) negotiate the version with each client — HTTP supports 2025-03-26, 2025-06-18 and
+   * 2025-11-25; stdio additionally 2024-11-05.
+   */
+  String PROTOCOL_VERSION = "2025-11-25";
 
   // ── Single abstract method ────────────────────────────────────────────────
 
@@ -101,12 +105,13 @@ public interface McpToolProvider {
   // ── Default: initialize response ──────────────────────────────────────────
 
   /**
-   * Builds the {@code result} object for an MCP {@code initialize} request.
+   * Describes the server for an MCP {@code initialize} response.
    *
-   * <p>Both {@code McpController} (HTTP) and {@code StdioMcpServer} (stdio) call this method so the
-   * response structure is defined exactly once. The caller is responsible for wrapping the result
-   * in the JSON-RPC envelope and — for the HTTP transport — attaching the {@code Mcp-Session-Id}
-   * response header.
+   * <p>Both transports call this once, when the MCP server is built (with an empty request body),
+   * and take {@code serverInfo.name}, {@code serverInfo.version} and the optional {@code
+   * instructions} string from it. {@code protocolVersion} and {@code capabilities} are
+   * informational only: the MCP Java SDK negotiates the protocol version per client, and the
+   * library advertises exactly the features it implements ({@code tools} and {@code prompts}).
    *
    * @param requestBody the full JSON-RPC request body (used to extract client info for logging)
    * @return the {@code result} {@link ObjectNode} ready to embed in the JSON-RPC response
@@ -284,7 +289,7 @@ public interface McpToolProvider {
       final ArrayNode required = nodeFactory.arrayNode();
 
       for (final ToolParameter param : def.parameters()) {
-        final ObjectNode schema = nodeFactory.objectNode().put("type", "string");
+        final ObjectNode schema = nodeFactory.objectNode().put("type", param.type().jsonName());
         if (param.description() != null && !param.description().isBlank()) {
           schema.put("description", param.description());
         }

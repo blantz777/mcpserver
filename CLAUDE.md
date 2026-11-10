@@ -1,18 +1,25 @@
 # mcpserver — MCP Server Library
 
-Reusable Spring Boot library implementing the MCP (Model Context Protocol) Streamable HTTP
-transport. Provides the `POST /mcp` and `GET /mcp` endpoints with JSON-RPC 2.0 routing.
-All tool logic is supplied by the consuming application via `McpToolProvider`.
+Reusable Spring Boot library exposing an application's tools as an MCP (Model Context Protocol)
+server over Streamable HTTP (`/mcp`) or stdio. Since 2.1.0 the protocol (JSON-RPC, lifecycle,
+version negotiation, sessions) is implemented by the official MCP Java SDK
+(`io.modelcontextprotocol.sdk:mcp-core` + `mcp-json-jackson2` 2.1.0, Jackson 2, servlet transport —
+no Spring AI, no WebFlux); this library adapts `McpToolProvider` to it. All tool logic is supplied
+by the consuming application via `McpToolProvider`.
 
 ## Build & publish
 
 ```bash
 ./gradlew build                  # compile, test, Jacoco coverage check (LINE & BRANCH ≥ 0.95)
-./gradlew publishToMavenLocal    # install com.lantz:mcpserver:1.6.0 to ~/.m2
 ./gradlew jacocoTestReport       # HTML coverage → build/reports/jacoco/test/html/
+./gradlew publishToMavenLocal    # only needed to build a consumer on its own, outside cluster-build
 ```
 
-Artifact coordinates: **`com.lantz:mcpserver:1.6.0`**
+Inside the cluster, build through the composite build: `cd ~/git/ai/cluster-build && ./check-all.sh
+mcpserver` checks this library plus every build that depends on it (frontend-protocols, mcpsample,
+git-agent, Ai-router) against its source — no `publishToMavenLocal` round trip.
+
+Artifact coordinates: **`com.lantz:mcpserver:2.1.0`**
 
 ## Key dependency notes
 
@@ -24,53 +31,51 @@ Artifact coordinates: **`com.lantz:mcpserver:1.6.0`**
   consuming application's runtime classpath (any Spring Boot web app provides them automatically).
 - **`api` Jackson** — `jackson-databind` is part of the public API surface (`ArrayNode`,
   `ObjectNode` appear in `McpToolProvider` and `ToolDefinition` method signatures).
-- **`api 'com.lantz:mcpclient:1.0.0'`** — the shared tool POJOs (`ToolDefinition`,
-  `ToolParameter`, `ToolExecutor`) are *not* defined in this project; they are provided by the
-  mcpclient library and re-exported as `api` so consumers of mcpserver get them transitively.
-  Despite living in the mcpclient artifact, those types use the `com.lantz.mcpserver.pojo.*` /
-  `com.lantz.mcpserver.*` package namespace (see Source layout).
+- **`api 'com.lantz:mcp-api:1.0.0'`** — the shared tool model (`ToolDefinition`,
+  `ToolParameter` with JSON Schema types, `ToolExecutor`, `ToolErrors`) lives in the framework-free
+  `mcp-api` library, package `com.lantz.mcp.api`, re-exported as `api`. Since 2.0.0 mcpserver no
+  longer depends on mcpclient, so a server no longer starts an `ExternalMcpRegistry` it never uses.
+  A tool whose content is marked with `ToolErrors` is reported with `isError: true`.
 - No Spring Boot plugin — this is a `java-library`, not an executable JAR.
 
 ## Source layout
 
-This project's own source tree contains exactly five classes (the tool POJOs come from the
-mcpclient dependency — see "Key dependency notes"):
-
 ```
 src/main/java/com/lantz/mcpserver/
 ├── config/
-│   ├── McpAutoConfiguration.java   Spring Boot auto-config; registers McpController (web) or
-│   │                               StdioMcpServer (non-web) based on classpath / mcp.server.http
-│   └── McpToolProvider.java        SAM interface — toolDefinitions() is the only required impl;
-│                                   onToolCallProgress / findMcpTool / dispatchToolCall / getToolInfo
-│                                   / buildInitializeResult / getPromptInfo / getPrompt /
-│                                   buildPromptMessage are defaults
+│   ├── McpAutoConfiguration.java   registers McpService + McpController (servlet web app,
+│   │                               mcp.server.http not false) or StdioMcpServer (no Spring MVC, or
+│   │                               mcp.server.http=false); reads mcp.server.allowed-origins
+│   └── McpToolProvider.java        public SPI — toolDefinitions() required, the rest are defaults
 ├── controller/
-│   └── McpController.java          @RestController — thin HTTP entry point; delegates to McpService
-│                                   POST /mcp → McpService (JSON, or SSE for tools/call)
-│                                   GET  /mcp → 405 (no SSE channel)
+│   └── McpController.java          POST/DELETE /mcp → McpService.handle; GET /mcp → 405
 └── service/
-    ├── McpService.java             JSON-RPC 2.0 dispatch logic; all MCP protocol handling
-    │                               initialize, ping, tools/list, tools/call (+ SSE), prompts/list,
-    │                               prompts/get
-    └── StdioMcpServer.java         CommandLineRunner — reads JSON-RPC from stdin, writes to stdout
-
-Provided by the mcpclient library (api dependency), under the com.lantz.mcpserver.* namespace:
-    com.lantz.mcpserver.pojo.ToolDefinition    Per-tool descriptor: name, description, parameters,
-                                               needsNarration, hasTool predicate, executeTool executor
-    com.lantz.mcpserver.pojo.ToolParameter     name + description record; maps to one inputSchema property
-    com.lantz.mcpserver.ToolExecutor           @FunctionalInterface — execute(JsonNode, String) throws Exception
+    ├── McpService.java             SDK HttpServletStreamableServerTransportProvider + McpSyncServer;
+    │                               Origin validator (loopback + allow-list); 12 h session sweep
+    ├── SseKeepAliveResponse.java   response wrapper: ": stream-start" + ": keepalive" SSE comments
+    │                               (only between events) while the SDK handles a request
+    ├── JsonRpcErrorResponse.java   holds back SDK 4xx/5xx (sendError or serialized McpError) and
+    │                               writes a small JSON-RPC error object instead
+    ├── SessionRequest.java         request wrapper replacing Mcp-Session-Id / body (session recovery)
+    ├── CapturingResponse.java      response wrapper for recovery's internal initialize
+    ├── McpToolBridge.java          McpToolProvider → SDK tool/prompt specs, tools/call semantics
+    │                               (ToolErrors/exception → isError), progress, server identity
+    ├── StdioMcpServer.java         CommandLineRunner: reads stdin line by line, feeds the SDK session
+    └── StdioTransportProvider.java single-session SDK transport writing one JSON line per message
 
 src/test/java/com/lantz/mcpserver/
-├── config/
-│   ├── McpAutoConfigurationTest.java   2 nested @SpringBootTest slices: HTTP mode (default) and
-│   │                                   stdio mode (mcp.server.http=false)
-│   └── McpToolProviderTest.java
-├── controller/
-│   └── McpControllerTest.java          MockMvc unit tests; McpService mocked
+├── config/  McpAutoConfigurationTest (HTTP + stdio slices), McpToolProviderTest
+├── controller/McpControllerTest   MockMvc, McpService mocked
 └── service/
-    ├── McpServiceTest.java             Direct handleJsonRpc() / SSE tests for all JSON-RPC methods
-    └── StdioMcpServerTest.java
+    ├── McpHttpIntegrationTest     real Tomcat: LangChain4j langchain4j-mcp 1.21.0-beta31 client
+    │                              (auto-detect + pinned 2025-11-25/06-18/03-26): tools/list typed
+    │                              schemas, tools/call success + isError, prompts; raw HTTP: version
+    │                              negotiation, session 400/404/DELETE, Accept/415, GET 405, Origin,
+    │                              stream-start + progress events
+    ├── SessionRecoveryIntegrationTest  simulated restart (McpService swapped): raw HTTP + LangChain4j
+    ├── StdioMcpServerTest, McpToolBridgeTest, McpServiceTest, SseKeepAliveResponseTest,
+    │   TransportWrappersTest (error bodies, SessionRequest, CapturingResponse)
+    └── TestTools                  fixture provider (echo, add[typed], fail, flagged, slow)
 ```
 
 ## Architecture
@@ -79,8 +84,8 @@ src/test/java/com/lantz/mcpserver/
 
 ```
 McpAutoConfiguration
-  ├── @ConditionalOnProperty(mcp.server.http=true)              → registers McpController   (HTTP transport)
-  └── @ConditionalOnProperty(mcp.server.http=false/absent)     → registers StdioMcpServer  (stdio transport)
+  ├── servlet web app with Spring MVC, mcp.server.http=true or absent → McpService + McpController (HTTP)
+  └── no Spring MVC on the classpath, or mcp.server.http=false        → StdioMcpServer            (stdio)
 
 McpController (@RestController, @RequestMapping("/mcp"))   [com.lantz.mcpserver.controller]
       │  delegates all logic to
@@ -101,13 +106,13 @@ StdioMcpServer (CommandLineRunner)                         [com.lantz.mcpserver.
       │          ├── default getPrompt(name, args)        → prompts/get response ObjectNode
       │          └── default buildPromptMessage(tool, args) → slash-command message text
       │
-      └── ToolDefinition (per-tool, from mcpclient)        [com.lantz.mcpserver.pojo]
+      └── ToolDefinition (per-tool, from mcp-api)          [com.lantz.mcp.api]
               name()          → MCP tool identifier
               description()   → LLM-readable description (appears in tools/list)
-              parameters()    → List<ToolParameter> → inputSchema [com.lantz.mcpserver.pojo]
+              parameters()    → List<ToolParameter> → inputSchema [com.lantz.mcp.api]
               needsNarration()→ whether the result should be LLM-narrated (default false)
               hasTool(prompt) → Predicate<String>
-              executeTool(args, memoryKey) → ToolExecutor → ArrayNode  [com.lantz.mcpserver]
+              executeTool(args, memoryKey) → ToolExecutor → ArrayNode  [com.lantz.mcp.api]
 ```
 
 ## Implementing McpToolProvider
@@ -166,25 +171,22 @@ return f.arrayNode()
     .add(f.objectNode().put("type", "image").put("data", b64).put("mimeType", "image/png"));
 ```
 
-## MCP protocol (2024-11-05 Streamable HTTP)
+## MCP protocol
 
-| JSON-RPC method | Handled by |
-|---|---|
-| `initialize` | `McpService.handleInitialize` — assigns `Mcp-Session-Id` header |
-| `notifications/*` (no `id`) | 202 No Content — no-op |
-| `ping` | Empty result object |
-| `tools/list` | `McpToolProvider.getToolInfo()` |
-| `tools/call` | `McpToolProvider.dispatchToolCall()` — streams over SSE (with keepalives + `notifications/progress`) when the client sends `Accept: text/event-stream`, otherwise plain JSON |
-| `prompts/list` | `McpToolProvider.getPromptInfo()` |
-| `prompts/get` | `McpToolProvider.getPrompt()` — JSON-RPC error `-32602` for an unknown prompt name |
-| Unknown method | JSON-RPC error `-32601` |
-| `GET /mcp` | 405 — signals no SSE subsidiary channel |
+See README "Transport details". In short: HTTP negotiates 2025-03-26 / 2025-06-18 / 2025-11-25,
+stdio also 2024-11-05; capabilities advertised are `tools`, `prompts` (both transports) and
+`logging` (SDK-implemented). HTTP requires `Accept: application/json, text/event-stream`, validates
+`Mcp-Session-Id` (400 missing / 404 unknown), answers every request on SSE (with `: stream-start` and
+15 s `: keepalive` comments), returns 405 for GET, and rejects non-loopback `Origin`s not in
+`mcp.server.allowed-origins` with 403. Every transport error body is a JSON-RPC error object
+(`JsonRpcErrorResponse`). Opt-in `mcp.server.session-recovery=true` serves POSTs with an unknown
+session id on a server-created stand-in session (internal initialize + initialized through the SDK's
+public HTTP path, alias map client-id → server-id, WARN once); default false. `memoryKey` = `mcp:<session-id>` / `stdio:<session-id>`.
+Progress notifications are only sent when the client supplied a `progressToken`. Tool arguments are
+not schema-validated (`validateToolInputs(false)`), matching pre-SDK behaviour.
 
-> The stdio transport (`StdioMcpServer`) handles only `initialize`, `ping`, `tools/list`, and
-> `tools/call`; `prompts/*` and SSE streaming are HTTP-only.
-
-`Mcp-Session-Id` from `initialize` is passed as `memoryKey` prefix to `dispatchToolCall`,
-allowing implementations to maintain per-session state across tool calls.
+The tool and prompt catalogs are read from the provider once, when the SDK server is built (bean
+creation / `StdioMcpServer.run`); tool definitions that change later are not re-announced.
 
 ## Tool catalog caching
 
@@ -204,7 +206,7 @@ McpToolProvider.TOOL_CATALOG_CACHE.clear();
 ```
 
 Coverage gate: **LINE ≥ 0.95 AND BRANCH ≥ 0.95** (`jacocoTestCoverageVerification`, wired into
-`check`). Current actuals are ~0.974 line / ~0.985 branch.
+`check`). Current actuals are ~0.984 line / ~0.973 branch.
 
 Tests use:
 - **`config/McpAutoConfigurationTest`** — two nested `@SpringBootTest` slices: HTTP mode (the
@@ -212,22 +214,34 @@ Tests use:
   (`mcp.server.http=false`)
 - **`config/McpToolProviderTest`** — tests for the interface's default methods using lambda implementations
 - **`controller/McpControllerTest`** — MockMvc standalone unit tests; `McpService` is mocked
-- **`service/McpServiceTest`** — direct `handleJsonRpc()` / SSE calls covering all JSON-RPC protocol paths
+- **`service/McpHttpIntegrationTest`** — end to end on Tomcat with the LangChain4j MCP client
+  (what Ai-router's mcpclient uses) plus raw-HTTP checks of sessions, Origin, Accept, negotiation
+- **`service/McpServiceTest`** — Origin validator rules; **`McpToolBridgeTest`** — result mapping,
+  progress, prompts, server identity; **`SseKeepAliveResponseTest`** — comment placement/errors
 - **`service/StdioMcpServerTest`** — stdin/stdout simulation for the stdio transport runner
 
 ## Using in ai-router (or any Spring Boot app)
 
-Add `mavenLocal()` to your repositories and:
 ```groovy
-implementation 'com.lantz:mcpserver:1.6.0'
+implementation 'com.lantz:mcpserver:2.1.0'
 ```
+
+Builds inside `~/git/ai/cluster-build` get the library from source; a standalone build needs
+`mavenLocal()` in its repositories and a prior `./gradlew publishToMavenLocal` here (or
+`./gradlew publishLibraries` in cluster-build).
 
 Set the transport in `application.properties`:
 ```properties
-# HTTP transport
+# HTTP transport (default in a servlet web app with Spring MVC)
 mcp.server.http=true
 
-# Stdio transport (default — omit or set to false)
+# Extra browser origins allowed to call /mcp (loopback and no-Origin are always allowed)
+# mcp.server.allowed-origins=https://my-ui.example.com,http://lan-host:*
+
+# Serve unknown (pre-restart) session ids instead of 404 — off by default (spec-compliant)
+# mcp.server.session-recovery=true
+
+# Stdio transport (default when Spring MVC is absent; set false to force it in a web app)
 # mcp.server.http=false
 ```
 

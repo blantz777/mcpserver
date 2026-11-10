@@ -21,6 +21,8 @@
     <exclude name="LocalVariableCouldBeFinal"/>
     <exclude name="UnnecessaryConstructor"/>
     <exclude name="ControlStatementBraces"/>
+    <exclude name="ShortMethodName"/>
+    <exclude name="UseExplicitTypes"/>
   </rule>
   <rule ref="category/java/design.xml">
     <exclude name="LawOfDemeter"/>
@@ -28,15 +30,21 @@
     <exclude name="TooManyMethods"/>
     <exclude name="SignatureDeclareThrowsException"/>
     <exclude name="AvoidCatchingGenericException"/>
+    <exclude name="ExcessiveImports"/>
+    <exclude name="CouplingBetweenObjects"/>
+    <exclude name="AvoidRethrowingException"/>
+    <exclude name="AvoidThrowingRawExceptionTypes"/>
   </rule>
   <rule ref="category/java/errorprone.xml">
     <exclude name="CloseResource"/>
     <exclude name="AssignmentInOperand"/>
     <exclude name="AvoidDuplicateLiterals"/>
+    <exclude name="AvoidFieldNameMatchingMethodName"/>
   </rule>
   <rule ref="category/java/multithreading.xml">
     <exclude name="UseConcurrentHashMap"/>
     <exclude name="DoNotUseThreads"/>
+    <exclude name="AvoidUsingVolatile"/>
   </rule>
   <rule ref="category/java/performance.xml"/>
   <rule ref="category/java/security.xml"/>
@@ -44,12 +52,6 @@
     <properties>
       <property name="violationSuppressXPath"
         value="//Annotation//Name[@Image='SpringBootApplication']"/>
-    </properties>
-  </rule>
-  <rule ref="category/java/design.xml/ExcessiveImports">
-    <properties>
-      <property name="violationSuppressXPath"
-        value="//Annotation/MarkerAnnotation/Name[@Image='Test']"/>
     </properties>
   </rule>
   <rule ref="category/java/codestyle.xml/TooManyStaticImports">

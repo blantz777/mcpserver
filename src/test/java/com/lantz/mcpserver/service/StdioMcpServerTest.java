@@ -1,346 +1,143 @@
 package com.lantz.mcpserver.service;
 
-import static org.assertj.core.api.Assertions.*;
-import static org.junit.jupiter.api.Assertions.assertAll;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import static org.assertj.core.api.Assertions.assertThat;
 
-import com.fasterxml.jackson.databind.node.JsonNodeFactory;
-import com.lantz.mcpserver.config.McpToolProvider;
-import com.lantz.mcpserver.pojo.ToolDefinition;
-import com.lantz.mcpserver.pojo.ToolParameter;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
 
-@ExtendWith(MockitoExtension.class)
 class StdioMcpServerTest {
 
-  private static final JsonNodeFactory F = JsonNodeFactory.instance;
+  private static final ObjectMapper MAPPER = new ObjectMapper();
 
-  @Mock private McpToolProvider toolProvider;
-  private StdioMcpServer server;
+  private static final String INITIALIZE =
+      "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{"
+          + "\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},"
+          + "\"clientInfo\":{\"name\":\"t\",\"version\":\"1\"}}}";
+  private static final String INITIALIZED =
+      "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}";
 
-  @BeforeEach
-  void setUp() {
-    // buildInitializeResult and its helpers are default interface methods.
-    // Mockito returns null for those unless told to call the real implementation.
-    lenient().when(toolProvider.mcpServerName()).thenCallRealMethod();
-    lenient().when(toolProvider.mcpServerVersion()).thenCallRealMethod();
-    lenient().when(toolProvider.buildInitializeResult(any())).thenCallRealMethod();
-    server = new StdioMcpServer(toolProvider);
-  }
-
-  @AfterEach
-  void clearCache() {
-    McpToolProvider.TOOL_CATALOG_CACHE.clear();
-  }
-
-  // ── initialize ────────────────────────────────────────────────────────────
-
-  @Test
-  void initialize_returnsProtocolVersion() {
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":1,"method":"initialize",
-                 "params":{"clientInfo":{"name":"test"}}}""");
-    assertThat(resp).contains("2024-11-05");
-  }
-
-  @Test
-  void initialize_returnsServerInfo() {
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}""");
-    assertThat(resp).contains("mcp-server");
-  }
-
-  @Test
-  void initialize_wrapsInJsonRpc() {
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":42,"method":"initialize","params":{}}""");
-    assertAll(
-        () -> assertThat(resp).contains("\"jsonrpc\":\"2.0\""),
-        () -> assertThat(resp).contains("\"id\":42"),
-        () -> assertThat(resp).contains("\"result\""));
-  }
-
-  // ── ping ──────────────────────────────────────────────────────────────────
-
-  @Test
-  void ping_returnsEmptyResult() {
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":99,"method":"ping"}""");
-    assertThat(resp).contains("\"result\":{}");
-  }
-
-  // ── notifications (no id) ─────────────────────────────────────────────────
-
-  @Test
-  void notification_missingId_returnsNull() {
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","method":"notifications/initialized"}""");
-    assertThat(resp).isNull();
-  }
-
-  @Test
-  void notification_nullId_returnsNull() {
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","method":"notifications/foo","id":null}""");
-    assertThat(resp).isNull();
-  }
-
-  // ── tools/list ────────────────────────────────────────────────────────────
-
-  @Test
-  void toolsList_delegatesToProvider() {
-    var toolInfo = F.objectNode();
-    toolInfo.putArray("tools").add(F.objectNode().put("name", "t").put("description", "d"));
-    when(toolProvider.getToolInfo()).thenReturn(toolInfo);
-
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":1,"method":"tools/list"}""");
-    assertAll(
-        () -> assertThat(resp).contains("\"name\":\"t\""),
-        () -> verify(toolProvider).getToolInfo());
-  }
-
-  // ── tools/call — success ──────────────────────────────────────────────────
-
-  @Test
-  void toolsCall_success_returnsIsErrorFalse() throws Exception {
-    var content = F.arrayNode().add(F.objectNode().put("type", "text").put("text", "result!"));
-    when(toolProvider.dispatchToolCall(eq("my_tool"), any(), anyString())).thenReturn(content);
-
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":1,"method":"tools/call",
-                 "params":{"name":"my_tool","arguments":{"x":"y"}}}""");
-    assertAll(
-        () -> assertThat(resp).contains("\"isError\":false"),
-        () -> assertThat(resp).contains("result!"));
-  }
-
-  @Test
-  void toolsCall_usesGeneratedMemoryKey() throws Exception {
-    String[] capturedKey = {null};
-    when(toolProvider.dispatchToolCall(anyString(), any(), anyString()))
-        .thenAnswer(
-            inv -> {
-              capturedKey[0] = inv.getArgument(2);
-              return F.arrayNode();
-            });
-
-    server.handle(
-        """
-                {"jsonrpc":"2.0","id":1,"method":"tools/call",
-                 "params":{"name":"t","arguments":{}}}""");
-    assertThat(capturedKey[0]).startsWith("stdio:");
-  }
-
-  // ── tools/call — failure ──────────────────────────────────────────────────
-
-  @Test
-  void toolsCall_toolThrows_returnsIsErrorTrue() throws Exception {
-    when(toolProvider.dispatchToolCall(anyString(), any(), anyString()))
-        .thenThrow(new RuntimeException("boom"));
-
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":1,"method":"tools/call",
-                 "params":{"name":"bad","arguments":{}}}""");
-    assertAll(
-        () -> assertThat(resp).contains("\"isError\":true"),
-        () -> assertThat(resp).contains("boom"));
-  }
-
-  // ── unknown method → error ────────────────────────────────────────────────
-
-  @Test
-  void unknownMethod_returnsErrorCode32601() {
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":1,"method":"no_such_method"}""");
-    assertAll(
-        () -> assertThat(resp).contains("-32601"),
-        () -> assertThat(resp).contains("no_such_method"));
-  }
-
-  @Test
-  void unknownMethod_hasErrorFieldNotResult() {
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":"x","method":"bad"}""");
-    assertAll(
-        () -> assertThat(resp).contains("\"error\""),
-        () -> assertThat(resp).doesNotContain("\"result\""));
-  }
-
-  // ── malformed JSON ────────────────────────────────────────────────────────
-
-  @Test
-  void malformedJson_returnsNull() {
-    String resp = server.handle("{not valid json}}}");
-    assertThat(resp).isNull();
-  }
-
-  // ── ID types ──────────────────────────────────────────────────────────────
-
-  @Test
-  void numericId_preservedInResponse() {
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":7,"method":"ping"}""");
-    assertThat(resp).contains("\"id\":7");
-  }
-
-  @Test
-  void stringId_preservedInResponse() {
-    String resp =
-        server.handle(
-            """
-                {"jsonrpc":"2.0","id":"abc","method":"ping"}""");
-    assertThat(resp).contains("\"id\":\"abc\"");
-  }
-
-  // ── run() method via stdin simulation ─────────────────────────────────────
-
-  @Test
-  void run_processesInputAndWritesToOutput() {
-    // Provide two messages via a piped input stream
-    String input =
-        """
-                    {"jsonrpc":"2.0","id":1,"method":"ping"}
-                    {"jsonrpc":"2.0","id":2,"method":"ping"}
-                    """;
-
-    java.io.InputStream originalIn = System.in;
-    java.io.PrintStream originalOut = System.out;
-    try {
-      var baos = new java.io.ByteArrayOutputStream();
-      System.setIn(new java.io.ByteArrayInputStream(input.getBytes()));
-      System.setOut(new java.io.PrintStream(baos));
-
-      server.run(); // returns when stdin is exhausted
-
-      String output = baos.toString();
-      assertAll(
-          () -> assertThat(output).contains("\"id\":1"),
-          () -> assertThat(output).contains("\"id\":2"));
-    } finally {
-      System.setIn(originalIn);
-      System.setOut(originalOut);
+  /** Runs the server over the given input lines and returns the output messages. */
+  private static List<JsonNode> run(final TestTools tools, final String... lines)
+      throws IOException {
+    final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    final InputStream in =
+        new ByteArrayInputStream(
+            (String.join("\n", lines) + "\n").getBytes(StandardCharsets.UTF_8));
+    new StdioMcpServer(tools, in, out).run();
+    final List<JsonNode> messages = new ArrayList<>();
+    for (final String line : out.toString(StandardCharsets.UTF_8).split("\n")) {
+      if (!line.isBlank()) {
+        messages.add(MAPPER.readTree(line));
+      }
     }
+    return messages;
+  }
+
+  private static List<JsonNode> run(final String... lines) throws IOException {
+    return run(new TestTools(), lines);
   }
 
   @Test
-  void run_skipsBlankLines() {
-    String input = "\n\n{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n\n";
-    java.io.InputStream originalIn = System.in;
-    java.io.PrintStream originalOut = System.out;
-    try {
-      var baos = new java.io.ByteArrayOutputStream();
-      System.setIn(new java.io.ByteArrayInputStream(input.getBytes()));
-      System.setOut(new java.io.PrintStream(baos));
-      server.run();
-      assertThat(baos.toString()).contains("\"result\"");
-    } finally {
-      System.setIn(originalIn);
-      System.setOut(originalOut);
-    }
+  void initializeNegotiatesVersionAndAdvertisesImplementedCapabilities() throws IOException {
+    final List<JsonNode> out = run(INITIALIZE);
+    assertThat(out).hasSize(1);
+    final JsonNode result = out.getFirst().path("result");
+    assertThat(out.getFirst().path("id").asInt()).isEqualTo(1);
+    assertThat(result.path("protocolVersion").asText()).isEqualTo("2024-11-05");
+    assertThat(result.path("serverInfo").path("name").asText()).isEqualTo("test-server");
+    final List<String> caps = new ArrayList<>();
+    result.path("capabilities").fieldNames().forEachRemaining(caps::add);
+    assertThat(caps).containsExactlyInAnyOrder("tools", "prompts", "logging");
   }
 
   @Test
-  void run_nullResponseNotWrittenToOutput() {
-    // Notifications (no id) → handle() returns null → the out.println branch is NOT taken
-    String input = "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}\n";
-    java.io.InputStream originalIn = System.in;
-    java.io.PrintStream originalOut = System.out;
-    try {
-      var baos = new java.io.ByteArrayOutputStream();
-      System.setIn(new java.io.ByteArrayInputStream(input.getBytes()));
-      System.setOut(new java.io.PrintStream(baos));
-      server.run();
-      // Notification produces no JSON-RPC response — covers the response==null branch
-      assertThat(baos.toString()).doesNotContain("\"result\"").doesNotContain("\"error\"");
-    } finally {
-      System.setIn(originalIn);
-      System.setOut(originalOut);
-    }
+  void handlesToolsPromptsAndPingInOrder() throws IOException {
+    final TestTools tools = new TestTools();
+    final List<JsonNode> out =
+        run(
+            tools,
+            INITIALIZE,
+            INITIALIZED,
+            "",
+            "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}",
+            "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\","
+                + "\"arguments\":{\"text\":\"hi\"}}}",
+            "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"fail\"}}",
+            "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"prompts/list\"}",
+            "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"prompts/get\",\"params\":{\"name\":\"echo\","
+                + "\"arguments\":{\"text\":\"x\"}}}",
+            "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"ping\"}",
+            "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"no/such\"}");
+
+    assertThat(out).extracting(n -> n.path("id").asInt()).containsExactly(1, 2, 3, 4, 5, 6, 7, 8);
+    final JsonNode add = out.get(1).path("result").path("tools").get(1);
+    assertThat(add.path("inputSchema").path("properties").path("a").path("type").asText())
+        .isEqualTo("integer");
+    assertThat(out.get(2).path("result").path("content").get(0).path("text").asText())
+        .isEqualTo("echo: hi");
+    assertThat(out.get(2).path("result").path("isError").asBoolean()).isFalse();
+    assertThat(out.get(3).path("result").path("isError").asBoolean()).isTrue();
+    assertThat(out.get(4).path("result").path("prompts").size()).isEqualTo(5);
+    assertThat(
+            out.get(5).path("result").path("messages").get(0).path("content").path("text").asText())
+        .isEqualTo("Use echo: x");
+    assertThat(out.get(6).has("result")).isTrue();
+    assertThat(out.get(7).path("error").path("code").asInt()).isEqualTo(-32601);
+    assertThat(tools.memoryKeys).singleElement().asString().startsWith("stdio:");
   }
 
   @Test
-  void run_catchesIOExceptionFromBrokenInputStream() {
-    java.io.InputStream originalIn = System.in;
-    java.io.PrintStream originalOut = System.out;
-    try {
-      System.setIn(
-          new java.io.InputStream() {
-            @Override
-            public int read() throws java.io.IOException {
-              throw new java.io.IOException("simulated read error");
-            }
-          });
-      System.setOut(new java.io.PrintStream(new java.io.ByteArrayOutputStream()));
-      // Should NOT throw — catch block logs and swallows the exception
-      assertThat(server).isNotNull();
-      server.run(); // covers the catch(Exception e) block at L64-65
-    } finally {
-      System.setIn(originalIn);
-      System.setOut(originalOut);
-    }
+  void malformedLineIsAParseErrorAndProcessingContinues() throws IOException {
+    final List<JsonNode> out = run("not json", "{\"no\":\"method\"}", INITIALIZE);
+    assertThat(out).hasSize(3);
+    assertThat(out.get(0).path("error").path("code").asInt()).isEqualTo(-32700);
+    assertThat(out.get(0).path("id").isNull()).isTrue();
+    assertThat(out.get(1).path("error").path("code").asInt()).isEqualTo(-32700);
+    assertThat(out.get(2).path("id").asInt()).isEqualTo(1);
   }
 
-  // ── constructor ───────────────────────────────────────────────────────────
-
   @Test
-  void constructor_acceptsToolProvider() {
-    assertThat(new StdioMcpServer(toolProvider)).isNotNull();
+  void outputFailureEndsTheRunWithoutThrowing() {
+    final OutputStream broken =
+        new OutputStream() {
+          @Override
+          public void write(final int b) throws IOException {
+            throw new IOException("closed");
+          }
+        };
+    final InputStream in =
+        new ByteArrayInputStream((INITIALIZE + "\nnot json\n").getBytes(StandardCharsets.UTF_8));
+    final StdioMcpServer server = new StdioMcpServer(new TestTools(), in, broken);
+    server.run(); // a failed response is logged, a failed parse-error write ends the run
+    assertThat(server).isNotNull();
   }
 
-  // ── real McpToolProvider integration ─────────────────────────────────────
+  @Test
+  void readFailureEndsTheRun() {
+    final InputStream failing =
+        new InputStream() {
+          @Override
+          public int read() throws IOException {
+            throw new IOException("stdin gone");
+          }
+        };
+    final StdioMcpServer server =
+        new StdioMcpServer(new TestTools(), failing, new ByteArrayOutputStream());
+    server.run();
+    assertThat(server).isNotNull();
+  }
 
   @Test
-  void realProvider_toolsList_returnsCorrectSchema() {
-    ToolDefinition tool =
-        ToolDefinition.of(
-            "echo",
-            "Echoes input.",
-            List.of(new ToolParameter("text", "Text to echo.")),
-            p -> p.contains("echo"),
-            (args, key) ->
-                F.arrayNode()
-                    .add(
-                        F.objectNode()
-                            .put("type", "text")
-                            .put("text", args.path("text").asText())));
-    StdioMcpServer real = new StdioMcpServer(() -> List.of(tool));
-
-    String resp = real.handle("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
-    assertAll(
-        () -> assertThat(resp).contains("\"name\":\"echo\""),
-        () -> assertThat(resp).contains("\"text\""));
+  void defaultConstructorUsesSystemStreams() {
+    assertThat(new StdioMcpServer(new TestTools())).isNotNull();
   }
 }

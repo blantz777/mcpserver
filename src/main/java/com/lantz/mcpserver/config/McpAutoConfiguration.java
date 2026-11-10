@@ -3,6 +3,8 @@ package com.lantz.mcpserver.config;
 import com.lantz.mcpserver.controller.McpController;
 import com.lantz.mcpserver.service.McpService;
 import com.lantz.mcpserver.service.StdioMcpServer;
+import java.util.Arrays;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.AnyNestedCondition;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -10,6 +12,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
@@ -22,7 +25,12 @@ import org.springframework.context.annotation.Configuration;
  * <ul>
  *   <li><b>HTTP mode</b> — {@code spring-webmvc} is on the classpath (default for web apps) and
  *       {@code mcp.server.http} is not explicitly {@code false}. Registers {@link McpController} at
- *       {@code POST /mcp}.
+ *       {@code /mcp} (Streamable HTTP). Only in a servlet web application — a {@code
+ *       web-application-type=none} app on a web classpath gets neither transport unless it opts
+ *       into stdio. {@code Origin} headers other than loopback ones must be listed in {@code
+ *       mcp.server.allowed-origins} (comma-separated; {@code *} allows all). {@code
+ *       mcp.server.session-recovery=true} serves unknown session ids (e.g. after a restart) on new
+ *       sessions instead of answering 404.
  *   <li><b>Stdio mode</b> — {@code spring-webmvc} is absent <em>or</em> {@code
  *       mcp.server.http=false} is set explicitly (useful for testing stdio in a web-classpath
  *       environment). Registers {@link StdioMcpServer} as a {@link
@@ -48,13 +56,17 @@ public class McpAutoConfiguration {
   @Configuration
   @ConditionalOnClass(name = "org.springframework.web.servlet.DispatcherServlet")
   @ConditionalOnProperty(name = "mcp.server.http", havingValue = "true", matchIfMissing = true)
+  @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
   @ConditionalOnBean(McpToolProvider.class)
   static class WebMcpConfiguration {
 
-    @Bean
+    @Bean(destroyMethod = "close")
     @ConditionalOnMissingBean
-    McpService mcpService(final McpToolProvider tools) {
-      return new McpService(tools);
+    McpService mcpService(
+        final McpToolProvider tools,
+        @Value("${mcp.server.allowed-origins:}") final String allowedOrigins,
+        @Value("${mcp.server.session-recovery:false}") final boolean sessionRecovery) {
+      return new McpService(tools, Arrays.asList(allowedOrigins.split(",")), sessionRecovery);
     }
 
     @Bean
