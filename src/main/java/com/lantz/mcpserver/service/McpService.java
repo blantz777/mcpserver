@@ -104,6 +104,7 @@ public class McpService implements AutoCloseable {
 
   private final HttpServletStreamableServerTransportProvider transport;
   private final McpSyncServer server;
+  private final McpToolBridge bridge;
   private final Duration keepAliveInterval;
   private final boolean sessionRecovery;
 
@@ -174,7 +175,21 @@ public class McpService implements AutoCloseable {
             .keepAliveInterval(null)
             .sessionSweepInterval(SESSION_SWEEP_INTERVAL)
             .build();
-    this.server = new McpToolBridge(tools, "mcp:").build(McpServer.sync(transport));
+    this.bridge = new McpToolBridge(tools, "mcp:");
+    this.server = bridge.build(McpServer.sync(transport));
+  }
+
+  /**
+   * Re-reads the provider's tools and registers the ones added since startup (and drops removed
+   * ones), so a tool from an MCP server that connected late can be listed and called. Clients see
+   * the change on their next {@code tools/list}.
+   *
+   * @return the names added ({@code +name}) and removed ({@code -name})
+   */
+  public List<String> refreshTools() {
+    final List<String> changes = bridge.sync(server);
+    if (!changes.isEmpty()) log.info("McpService: tools refreshed {}", changes);
+    return changes;
   }
 
   /**

@@ -74,6 +74,8 @@ final class McpToolBridge {
    * @return the built (running) server
    */
   McpSyncServer build(final McpServer.SyncSpecification<?> spec) {
+    // The catalog cache is per provider class: start from this provider's current tools.
+    McpToolProvider.TOOL_CATALOG_CACHE.remove(tools.getClass());
     final ObjectNode init = tools.buildInitializeResult(MAPPER.createObjectNode());
     final JsonNode serverInfo = init.path("serverInfo");
     spec.serverInfo(
@@ -92,6 +94,54 @@ final class McpToolBridge {
       spec.instructions(instructions);
     }
     return spec.build();
+  }
+
+  /**
+   * Brings a built server's tools and prompts in line with the provider's current list: removes the
+   * ones it no longer has and adds new ones (a tool already registered under the same name is
+   * kept). For providers whose tools change after startup, e.g. an MCP server that connects late.
+   *
+   * @param server the server {@link #build} returned
+   * @return the names added and removed, e.g. {@code "+git_ls_tree"}, {@code "-old_tool"}
+   */
+  List<String> sync(final McpSyncServer server) {
+    McpToolProvider.TOOL_CATALOG_CACHE.remove(tools.getClass());
+    final List<String> changes = new ArrayList<>();
+    final List<SyncToolSpecification> toolSpecs = toolSpecifications();
+    final java.util.Set<String> wanted =
+        toolSpecs.stream().map(t -> t.tool().name()).collect(java.util.stream.Collectors.toSet());
+    final java.util.Set<String> present = new java.util.HashSet<>();
+    for (final McpSchema.Tool tool : server.listTools()) {
+      if (wanted.contains(tool.name())) {
+        present.add(tool.name());
+      } else {
+        server.removeTool(tool.name());
+        changes.add("-" + tool.name());
+      }
+    }
+    for (final SyncToolSpecification spec : toolSpecs) {
+      if (!present.contains(spec.tool().name())) {
+        server.addTool(spec);
+        changes.add("+" + spec.tool().name());
+      }
+    }
+    final List<SyncPromptSpecification> promptSpecs = promptSpecifications();
+    final java.util.Set<String> wantedPrompts =
+        promptSpecs.stream()
+            .map(p -> p.prompt().name())
+            .collect(java.util.stream.Collectors.toSet());
+    final java.util.Set<String> presentPrompts = new java.util.HashSet<>();
+    for (final McpSchema.Prompt prompt : server.listPrompts()) {
+      if (wantedPrompts.contains(prompt.name())) {
+        presentPrompts.add(prompt.name());
+      } else {
+        server.removePrompt(prompt.name());
+      }
+    }
+    for (final SyncPromptSpecification spec : promptSpecs) {
+      if (!presentPrompts.contains(spec.prompt().name())) server.addPrompt(spec);
+    }
+    return changes;
   }
 
   // ── Tools ─────────────────────────────────────────────────────────────────

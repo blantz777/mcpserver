@@ -171,4 +171,63 @@ class McpToolBridgeTest {
       server.closeGracefully();
     }
   }
+
+  /** A provider whose tool list changes, as an MCP server that connects late makes it. */
+  static final class ChangingTools implements com.lantz.mcpserver.config.McpToolProvider {
+    volatile List<String> names = List.of("a", "b");
+
+    @Override
+    public List<com.lantz.mcp.api.ToolDefinition> toolDefinitions() {
+      return names.stream()
+          .map(
+              n ->
+                  com.lantz.mcp.api.ToolDefinition.of(
+                      n, "Tool " + n, List.of(), p -> false, (args, key) -> TestTools.text(n)))
+          .toList();
+    }
+
+    @Override
+    public String mcpServerName() {
+      return "changing";
+    }
+
+    @Override
+    public String mcpServerVersion() {
+      return "1";
+    }
+  }
+
+  @Test
+  void syncAddsNewToolsAndPrompts_andRemovesGoneOnes() {
+    final ChangingTools provider = new ChangingTools();
+    final McpToolBridge bridge = new McpToolBridge(provider, "mcp:");
+    final McpSyncServer server =
+        bridge.build(McpServer.sync(new StdioTransportProvider(McpToolBridge.JSON, System.err)));
+    try {
+      assertThat(bridge.sync(server)).isEmpty();
+
+      provider.names = List.of("b", "c");
+      assertThat(bridge.sync(server)).containsExactly("-a", "+c");
+      assertThat(server.listTools())
+          .extracting(McpSchema.Tool::name)
+          .containsExactlyInAnyOrder("b", "c");
+      assertThat(server.listPrompts())
+          .extracting(McpSchema.Prompt::name)
+          .containsExactlyInAnyOrder("b", "c");
+      // The tools/list catalog is rebuilt too.
+      assertThat(provider.getToolInfo().path("tools")).hasSize(2);
+    } finally {
+      server.closeGracefully();
+    }
+  }
+
+  @Test
+  void refreshToolsOnTheServiceSyncsItsServer() {
+    final ChangingTools provider = new ChangingTools();
+    try (McpService service = new McpService(provider)) {
+      provider.names = List.of("a", "b", "z");
+      assertThat(service.refreshTools()).containsExactly("+z");
+      assertThat(service.refreshTools()).isEmpty();
+    }
+  }
 }

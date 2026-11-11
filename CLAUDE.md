@@ -58,7 +58,9 @@ src/main/java/com/lantz/mcpserver/
     │                               writes a small JSON-RPC error object instead
     ├── SessionRequest.java         request wrapper replacing Mcp-Session-Id / body (session recovery)
     ├── CapturingResponse.java      response wrapper for recovery's internal initialize
-    ├── McpToolBridge.java          McpToolProvider → SDK tool/prompt specs, tools/call semantics
+    ├── McpToolBridge.java          McpToolProvider → SDK tool/prompt specs, tools/call semantics;
+    │                               sync() re-registers tools/prompts when the provider's list changes
+    │                               (McpService.refreshTools(); clears the per-class catalog cache)
     │                               (ToolErrors/exception → isError), progress, server identity
     ├── StdioMcpServer.java         CommandLineRunner: reads stdin line by line, feeds the SDK session
     └── StdioTransportProvider.java single-session SDK transport writing one JSON line per message
