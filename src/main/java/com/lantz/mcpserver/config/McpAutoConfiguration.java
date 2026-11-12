@@ -44,6 +44,8 @@ import org.springframework.context.annotation.Configuration;
  * from the classpath.
  */
 @AutoConfiguration
+// Spring instantiates this class; its nested @Configuration classes are not static helpers.
+@SuppressWarnings("PMD.InstantiableUtilityClass")
 public class McpAutoConfiguration {
 
   /** Creates the auto-configuration entry point; transport beans are in the nested classes. */

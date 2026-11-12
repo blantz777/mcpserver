@@ -281,14 +281,32 @@ public class McpService implements AutoCloseable {
       final String serverId = recoveredSessions.getOrDefault(clientId, clientId);
       outcome = dispatch(new SessionRequest(request, serverId, body), response);
       if (outcome.errorStatus() == HttpServletResponse.SC_NOT_FOUND) {
-        final String recovered = recover(request, response, clientId, serverId);
-        if (recovered != null) {
-          response.reset(); // nothing was committed: the error was held back
-          outcome = dispatch(new SessionRequest(request, recovered, body), response);
-        }
+        outcome = retryRecovered(request, response, clientId, serverId, body, outcome);
       }
     }
     outcome.finish();
+  }
+
+  /**
+   * Retries a request whose session was unknown on a recovered session.
+   *
+   * @return the retry's outcome, or {@code failed} when no session could be recovered
+   */
+  private JsonRpcErrorResponse retryRecovered(
+      final HttpServletRequest request,
+      final HttpServletResponse response,
+      final String clientId,
+      final String serverId,
+      final byte[] body,
+      final JsonRpcErrorResponse failed)
+      throws ServletException, IOException {
+    final String recovered = recover(request, response, clientId, serverId);
+    JsonRpcErrorResponse outcome = failed;
+    if (recovered != null) {
+      response.reset(); // nothing was committed: the error was held back
+      outcome = dispatch(new SessionRequest(request, recovered, body), response);
+    }
+    return outcome;
   }
 
   /**

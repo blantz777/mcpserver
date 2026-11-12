@@ -23,9 +23,8 @@ Artifact coordinates: **`com.lantz:mcpserver:2.1.0`**
 
 ## Key dependency notes
 
-- **Java 21 toolchain, Java 21 bytecode target** — `languageVersion = 21`, compiled with
-  `sourceCompatibility = 21` / `targetCompatibility = 21` so the library is usable by any
-  Java 21+ project.
+- **Java 27 bytecode target** — `sourceCompatibility = 27` / `targetCompatibility = 27`, so
+  consumers need Java 27+.
 - **`compileOnly` Spring** — `spring-webmvc`, `spring-boot`, `spring-boot-autoconfigure`, the
   Jakarta servlet API, and `slf4j-api` are declared `compileOnly`. They must be present in the
   consuming application's runtime classpath (any Spring Boot web app provides them automatically).
