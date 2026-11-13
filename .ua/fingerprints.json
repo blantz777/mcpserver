@@ -1,21 +1,21 @@
 {
   "version": "1.0.0",
-  "gitCommitHash": "e290da7f8b0a62d7018a5965aa638888cb15b6ad",
-  "generatedAt": "2026-11-09T21:06:33.504Z",
+  "gitCommitHash": "176ceb67d0c6c8bba2ddd4cb8d425e6ed6a96481",
+  "generatedAt": "2026-11-13T19:37:44.658Z",
   "files": {
     "CLAUDE.md": {
       "filePath": "CLAUDE.md",
-      "contentHash": "f293fc5caeeba2ec303f3b9e874975464c198147398b5a1dea97be579bc3cc76",
+      "contentHash": "9f68e04eafba4aa3b7622ca86ca123c287a7324a449515561d1c699be32103fa",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 262,
+      "totalLines": 263,
       "hasStructuralAnalysis": true
     },
     "README.md": {
       "filePath": "README.md",
-      "contentHash": "70c6e44fc43c64a30cc6d2f7b6330c7176c00f54f54a377250b61fcd3cf63ce1",
+      "contentHash": "c69e8f472e1fc4df63f229d2248d3b46a14978ea2f0af41f263777fc8b3f4624",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -25,7 +25,7 @@
     },
     "build.gradle": {
       "filePath": "build.gradle",
-      "contentHash": "47e6ba33f7ba3b4408c77e5d4a788eb33a2751c94762635c9a94f5cf66c9e8ae",
+      "contentHash": "866f33b798ed6097af18ca3a06f11ffba675f680e5491fd8b38a030a3e303461",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -45,27 +45,27 @@
     },
     "gradle/wrapper/gradle-wrapper.jar": {
       "filePath": "gradle/wrapper/gradle-wrapper.jar",
-      "contentHash": "23397ebec7143ce2ef8966e5fd817afc0f7e465d4ff9c9686608d2f72e19427c",
+      "contentHash": "757105e13c4b735e1cb96dfcdfbcd91cb6e244651205d920e6c5f61688821ec8",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 163,
+      "totalLines": 185,
       "hasStructuralAnalysis": false
     },
     "gradle/wrapper/gradle-wrapper.properties": {
       "filePath": "gradle/wrapper/gradle-wrapper.properties",
-      "contentHash": "9efd7948359a68d9c80aa8d5df1717af1415c440b59d493040d3cfbd13885383",
+      "contentHash": "ce6651f61cd5c8827ffa10f4ebc400d9363745b0de5616cc4fc8140627c6a943",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 8,
+      "totalLines": 10,
       "hasStructuralAnalysis": false
     },
     "gradlew": {
       "filePath": "gradlew",
-      "contentHash": "fb68debc1b1acf8ec55dc0d5e5495e1dedd0bd6b61f304bee61613eeb2bd9b92",
+      "contentHash": "a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59",
       "functions": [],
       "classes": [],
       "imports": [],
@@ -75,22 +75,22 @@
     },
     "gradlew.bat": {
       "filePath": "gradlew.bat",
-      "contentHash": "9ca26d733ada3a45f27b2151288f54e75c9f95b287d1f82ef942ec5cc2d4f006",
+      "contentHash": "f17917f8dbe61182b149273ee78090fec1197442c3f38276af907bfa5190db16",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 94,
+      "totalLines": 113,
       "hasStructuralAnalysis": false
     },
     "pmd-ruleset.xml": {
       "filePath": "pmd-ruleset.xml",
-      "contentHash": "b54b49b57804d6a4034d53a279526f5c32a96a0452c91c6df6a15a0e945ddc50",
+      "contentHash": "1942aa661f793e0c743770e45898da5feac614df7b403fd5f7b4e3a5e6522677",
       "functions": [],
       "classes": [],
       "imports": [],
       "exports": [],
-      "totalLines": 71,
+      "totalLines": 82,
       "hasStructuralAnalysis": false
     },
     "settings.gradle": {
@@ -105,7 +105,7 @@
     },
     "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java": {
       "filePath": "src/main/java/com/lantz/mcpserver/config/McpAutoConfiguration.java",
-      "contentHash": "14c9ae07fb5a9ecb78e5276253aec252f39a57c267a1ce1bd97f7d16e9ca361e",
+      "contentHash": "80de79de6116d2d6d00b6b26de04134ba558510d9362fe7ed94ec14a583abdd2",
       "functions": [
         {
           "name": "McpAutoConfiguration",
@@ -122,7 +122,7 @@
           ],
           "properties": [],
           "exported": true,
-          "lineCount": 70
+          "lineCount": 72
         }
       ],
       "imports": [
@@ -227,7 +227,7 @@
         "McpAutoConfiguration",
         "McpAutoConfiguration"
       ],
-      "totalLines": 116,
+      "totalLines": 118,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/mcpserver/config/McpToolProvider.java": {
@@ -832,7 +832,7 @@
     },
     "src/main/java/com/lantz/mcpserver/service/McpService.java": {
       "filePath": "src/main/java/com/lantz/mcpserver/service/McpService.java",
-      "contentHash": "5316622c7ff8974ab49a49ef38a7f0884fa14709420e79dd07d90b553526437b",
+      "contentHash": "3f95bb744b61a433a7c8400185eea54fcf7628c582132ea7b17fd30051fe8b86",
       "functions": [
         {
           "name": "McpService",
@@ -870,7 +870,14 @@
             "keepAliveInterval"
           ],
           "exported": true,
-          "lineCount": 19
+          "lineCount": 20
+        },
+        {
+          "name": "refreshTools",
+          "params": [],
+          "returnType": "List<String>",
+          "exported": true,
+          "lineCount": 5
         },
         {
           "name": "originValidator",
@@ -910,7 +917,21 @@
           ],
           "returnType": "void",
           "exported": false,
-          "lineCount": 21
+          "lineCount": 17
+        },
+        {
+          "name": "retryRecovered",
+          "params": [
+            "request",
+            "response",
+            "clientId",
+            "serverId",
+            "body",
+            "failed"
+          ],
+          "returnType": "JsonRpcErrorResponse",
+          "exported": false,
+          "lineCount": 16
         },
         {
           "name": "recover",
@@ -965,10 +986,12 @@
             "McpService",
             "McpService",
             "McpService",
+            "refreshTools",
             "originValidator",
             "handle",
             "dispatch",
             "postWithRecovery",
+            "retryRecovered",
             "recover",
             "charsetOf",
             "printable",
@@ -987,13 +1010,14 @@
             "INITIALIZED_JSON",
             "transport",
             "server",
+            "bridge",
             "keepAliveInterval",
             "sessionRecovery",
             "recoveredSessions",
             "recoveryLock"
           ],
           "exported": true,
-          "lineCount": 290
+          "lineCount": 323
         }
       ],
       "imports": [
@@ -1131,16 +1155,17 @@
         "McpService",
         "McpService",
         "McpService",
+        "refreshTools",
         "handle",
         "close",
         "McpService"
       ],
-      "totalLines": 346,
+      "totalLines": 379,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/mcpserver/service/McpToolBridge.java": {
       "filePath": "src/main/java/com/lantz/mcpserver/service/McpToolBridge.java",
-      "contentHash": "0c8e47867824923c4df35e9996dd0749ac874eb814603f411b9963666cd2e2bf",
+      "contentHash": "b822a54e194f9294cb8d2ce7daeb960bd9d1d9326d54e9429d96f32877d085a8",
       "functions": [
         {
           "name": "McpToolBridge",
@@ -1158,7 +1183,16 @@
           ],
           "returnType": "McpSyncServer",
           "exported": false,
-          "lineCount": 20
+          "lineCount": 22
+        },
+        {
+          "name": "sync",
+          "params": [
+            "server"
+          ],
+          "returnType": "List<String>",
+          "exported": false,
+          "lineCount": 39
         },
         {
           "name": "toolSpecifications",
@@ -1239,6 +1273,7 @@
           "methods": [
             "McpToolBridge",
             "build",
+            "sync",
             "toolSpecifications",
             "callTool",
             "toCallToolResult",
@@ -1256,7 +1291,7 @@
             "memoryKeyPrefix"
           ],
           "exported": false,
-          "lineCount": 198
+          "lineCount": 248
         }
       ],
       "imports": [
@@ -1400,7 +1435,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 241,
+      "totalLines": 291,
       "hasStructuralAnalysis": true
     },
     "src/main/java/com/lantz/mcpserver/service/SessionRequest.java": {
@@ -3407,7 +3442,7 @@
     },
     "src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java": {
       "filePath": "src/test/java/com/lantz/mcpserver/service/McpToolBridgeTest.java",
-      "contentHash": "24b2a06bc755e9e1a3534702e0bac3181c13699c79a1b4a78464f57a00ad34c4",
+      "contentHash": "62612ebbfba1baa627a2ed8ce32f32c716bab67d3e47795357b9d7d0354ce322",
       "functions": [
         {
           "name": "exchange",
@@ -3480,6 +3515,20 @@
           "returnType": "void",
           "exported": false,
           "lineCount": 19
+        },
+        {
+          "name": "syncAddsNewToolsAndPrompts_andRemovesGoneOnes",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 23
+        },
+        {
+          "name": "refreshToolsOnTheServiceSyncsItsServer",
+          "params": [],
+          "returnType": "void",
+          "exported": false,
+          "lineCount": 9
         }
       ],
       "classes": [
@@ -3495,11 +3544,13 @@
             "invalidContentBecomesAnErrorResult",
             "getPromptDelegatesAndMapsUnknownNamesToInvalidParams",
             "serverIdentityAndInstructionsComeFromBuildInitializeResult",
-            "missingServerInfoFallsBackToProviderIdentity"
+            "missingServerInfoFallsBackToProviderIdentity",
+            "syncAddsNewToolsAndPrompts_andRemovesGoneOnes",
+            "refreshToolsOnTheServiceSyncsItsServer"
           ],
           "properties": [],
           "exported": false,
-          "lineCount": 151
+          "lineCount": 210
         }
       ],
       "imports": [
@@ -3619,7 +3670,7 @@
         }
       ],
       "exports": [],
-      "totalLines": 175,
+      "totalLines": 234,
       "hasStructuralAnalysis": true
     },
     "src/test/java/com/lantz/mcpserver/service/SessionRecoveryIntegrationTest.java": {
