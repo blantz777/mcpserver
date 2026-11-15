@@ -35,18 +35,30 @@ provided by your app at runtime. The library itself brings two `api` dependencie
 
 ## Installation
 
-Published to local Maven (`./gradlew publishToMavenLocal`). Builds inside the
-`~/git/ai/cluster-build` composite get it from source instead. Add to your project:
+Published as a snapshot to the `ai` organization's Maven registry on Forgejo (CI publishes it after
+a passing push to master). Reading it needs a Forgejo token with package scope, set as
+`forgejoMavenUser` and `forgejoMavenToken` in `~/.gradle/gradle.properties`; without access, build
+it from source. Builds inside the `~/git/ai/cluster-build` composite get it from source instead.
+Add to your project:
 
 **`build.gradle`**
 ```groovy
 repositories {
-    mavenLocal()
+    maven {
+        // the ai organization's Maven registry on Forgejo (private: reading needs a token too)
+        url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
+        allowInsecureProtocol = true
+        credentials {
+            username = providers.gradleProperty('forgejoMavenUser').orNull
+            password = providers.gradleProperty('forgejoMavenToken').orNull
+        }
+        content { includeGroup 'com.lantz' }
+    }
     mavenCentral()
 }
 
 dependencies {
-    implementation 'com.lantz:mcpserver:2.1.0'
+    implementation 'com.lantz:mcpserver:2.1.1-SNAPSHOT'
 }
 ```
 
@@ -55,7 +67,7 @@ dependencies {
 <dependency>
     <groupId>com.lantz</groupId>
     <artifactId>mcpserver</artifactId>
-    <version>2.1.0</version>
+    <version>2.1.1-SNAPSHOT</version>
 </dependency>
 ```
 
@@ -402,7 +414,7 @@ The catalog is cached per `McpToolProvider` implementation class. Clear
 
 ```bash
 ./gradlew build                  # compile + test + coverage check (LINE & BRANCH ≥ 0.95)
-./gradlew publishToMavenLocal    # install to ~/.m2/repository (standalone consumers only)
+./gradlew publishAllPublicationsToForgejoRepository   # publish the snapshot (CI does this on master)
 ./gradlew jacocoTestReport       # HTML coverage report → build/reports/jacoco/
 ```
 

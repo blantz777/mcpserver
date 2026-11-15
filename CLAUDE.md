@@ -12,14 +12,14 @@ by the consuming application via `McpToolProvider`.
 ```bash
 ./gradlew build                  # compile, test, Jacoco coverage check (LINE & BRANCH ≥ 0.95)
 ./gradlew jacocoTestReport       # HTML coverage → build/reports/jacoco/test/html/
-./gradlew publishToMavenLocal    # only needed to build a consumer on its own, outside cluster-build
+./gradlew publishAllPublicationsToForgejoRepository   # publish the snapshot by hand (CI does it on master)
 ```
 
 Inside the cluster, build through the composite build: `cd ~/git/ai/cluster-build && ./check-all.sh
 mcpserver` checks this library plus every build that depends on it (frontend-protocols, mcpsample,
-git-agent, Ai-router) against its source — no `publishToMavenLocal` round trip.
+git-agent, Ai-router) against its source — no publish round trip.
 
-Artifact coordinates: **`com.lantz:mcpserver:2.1.0`**
+Artifact coordinates: **`com.lantz:mcpserver:2.1.1-SNAPSHOT`**
 
 ## Key dependency notes
 
@@ -30,7 +30,7 @@ Artifact coordinates: **`com.lantz:mcpserver:2.1.0`**
   consuming application's runtime classpath (any Spring Boot web app provides them automatically).
 - **`api` Jackson** — `jackson-databind` is part of the public API surface (`ArrayNode`,
   `ObjectNode` appear in `McpToolProvider` and `ToolDefinition` method signatures).
-- **`api 'com.lantz:mcp-api:1.0.0'`** — the shared tool model (`ToolDefinition`,
+- **`api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
   `ToolParameter` with JSON Schema types, `ToolExecutor`, `ToolErrors`) lives in the framework-free
   `mcp-api` library, package `com.lantz.mcp.api`, re-exported as `api`. Since 2.0.0 mcpserver no
   longer depends on mcpclient, so a server no longer starts an `ExternalMcpRegistry` it never uses.
@@ -224,12 +224,12 @@ Tests use:
 ## Using in ai-router (or any Spring Boot app)
 
 ```groovy
-implementation 'com.lantz:mcpserver:2.1.0'
+implementation 'com.lantz:mcpserver:2.1.1-SNAPSHOT'
 ```
 
-Builds inside `~/git/ai/cluster-build` get the library from source; a standalone build needs
-`mavenLocal()` in its repositories and a prior `./gradlew publishToMavenLocal` here (or
-`./gradlew publishLibraries` in cluster-build).
+Builds inside `~/git/ai/cluster-build` get the library from source; a standalone build resolves the
+snapshot from the Forgejo Maven registry (apps get the repository from `lantz.app-conventions`;
+credentials `forgejoMavenUser` / `forgejoMavenToken` in `~/.gradle/gradle.properties`).
 
 Set the transport in `application.properties`:
 ```properties

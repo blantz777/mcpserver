@@ -52,7 +52,7 @@ tasks.named('pmdTest') { enabled = false }
 tasks.named('pmdMain') { mustRunAfter test }
 
 group = 'com.lantz'
-version = '2.1.0'
+version = '2.1.1-SNAPSHOT'
 
 java {
 //    toolchain {
@@ -66,8 +66,24 @@ java {
 }
 
 repositories {
-    mavenLocal()
+    maven {
+        // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+        // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
+        name = 'forgejo'
+        url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
+        allowInsecureProtocol = true
+        credentials {
+            username = providers.gradleProperty('forgejoMavenUser').orNull
+            password = providers.gradleProperty('forgejoMavenToken').orNull
+        }
+        content { includeGroup 'com.lantz' }
+    }
     mavenCentral()
+}
+
+// com.lantz:* are snapshots: check the registry on every build instead of caching for 24 h.
+configurations.configureEach {
+    resolutionStrategy.cacheChangingModulesFor 0, 'seconds'
 }
 
 // Explicit versions — libraries must not rely on BOM version management in
@@ -107,7 +123,7 @@ dependencies {
 
     // ToolDefinition, ToolParameter, ToolExecutor — shared tool model defined in mcp-api.
     // Declared as 'api' so consumers of mcpserver get these types transitively.
-    api 'com.lantz:mcp-api:1.0.0'
+    api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'
 
     // MCP protocol engine: JSON-RPC, lifecycle/version negotiation, sessions, Streamable HTTP
     // (servlet) and stdio transports. Implementation detail — no SDK type is in the public API.
@@ -184,6 +200,17 @@ publishing {
         }
     }
     repositories {
-        mavenLocal()
+        maven {
+            // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+            // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
+            name = 'forgejo'
+            url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
+            allowInsecureProtocol = true
+            credentials {
+                username = providers.gradleProperty('forgejoMavenUser').orNull
+                password = providers.gradleProperty('forgejoMavenToken').orNull
+            }
+            content { includeGroup 'com.lantz' }
+        }
     }
 }
