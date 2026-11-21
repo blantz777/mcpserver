@@ -98,33 +98,17 @@ final class McpToolBridge {
 
   /**
    * Brings a built server's tools and prompts in line with the provider's current list: removes the
-   * ones it no longer has and adds new ones (a tool already registered under the same name is
-   * kept). For providers whose tools change after startup, e.g. an MCP server that connects late.
+   * ones it no longer has, adds new ones, and replaces a tool whose description or parameters
+   * changed. For providers whose tools change after startup, e.g. an MCP server that connects late
+   * or restarts with new tools.
    *
    * @param server the server {@link #build} returned
-   * @return the names added and removed, e.g. {@code "+git_ls_tree"}, {@code "-old_tool"}
+   * @return the tools added, removed and replaced, e.g. {@code "+git_ls_tree"}, {@code
+   *     "-old_tool"}, {@code "~create_app"}
    */
   List<String> sync(final McpSyncServer server) {
     McpToolProvider.TOOL_CATALOG_CACHE.remove(tools.getClass());
-    final List<String> changes = new ArrayList<>();
-    final List<SyncToolSpecification> toolSpecs = toolSpecifications();
-    final java.util.Set<String> wanted =
-        toolSpecs.stream().map(t -> t.tool().name()).collect(java.util.stream.Collectors.toSet());
-    final java.util.Set<String> present = new java.util.HashSet<>();
-    for (final McpSchema.Tool tool : server.listTools()) {
-      if (wanted.contains(tool.name())) {
-        present.add(tool.name());
-      } else {
-        server.removeTool(tool.name());
-        changes.add("-" + tool.name());
-      }
-    }
-    for (final SyncToolSpecification spec : toolSpecs) {
-      if (!present.contains(spec.tool().name())) {
-        server.addTool(spec);
-        changes.add("+" + spec.tool().name());
-      }
-    }
+    final List<String> changes = syncTools(server);
     final List<SyncPromptSpecification> promptSpecs = promptSpecifications();
     final java.util.Set<String> wantedPrompts =
         promptSpecs.stream()
@@ -140,6 +124,35 @@ final class McpToolBridge {
     }
     for (final SyncPromptSpecification spec : promptSpecs) {
       if (!presentPrompts.contains(spec.prompt().name())) server.addPrompt(spec);
+    }
+    return changes;
+  }
+
+  /**
+   * Brings the server's tools in line with the provider's: adds new ones, removes gone ones, and
+   * replaces one whose description or parameters changed (Ai-router#7).
+   *
+   * @param server the server
+   * @return the changes: {@code +name}, {@code -name}, {@code ~name}
+   */
+  private List<String> syncTools(final McpSyncServer server) {
+    final List<String> changes = new ArrayList<>();
+    final Map<String, SyncToolSpecification> wanted = new java.util.LinkedHashMap<>();
+    toolSpecifications().forEach(spec -> wanted.put(spec.tool().name(), spec));
+    for (final McpSchema.Tool tool : server.listTools()) {
+      final SyncToolSpecification now = wanted.get(tool.name());
+      if (now == null || !now.tool().equals(tool)) {
+        server.removeTool(tool.name());
+        changes.add((now == null ? "-" : "~") + tool.name());
+      } else {
+        wanted.remove(tool.name());
+      }
+    }
+    for (final SyncToolSpecification spec : wanted.values()) {
+      server.addTool(spec);
+      if (!changes.contains("~" + spec.tool().name())) {
+        changes.add("+" + spec.tool().name());
+      }
     }
     return changes;
   }

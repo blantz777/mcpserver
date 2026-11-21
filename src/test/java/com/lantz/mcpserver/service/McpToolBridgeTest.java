@@ -175,6 +175,7 @@ class McpToolBridgeTest {
   /** A provider whose tool list changes, as an MCP server that connects late makes it. */
   static final class ChangingTools implements com.lantz.mcpserver.config.McpToolProvider {
     volatile List<String> names = List.of("a", "b");
+    volatile String prefix = "Tool ";
 
     @Override
     public List<com.lantz.mcp.api.ToolDefinition> toolDefinitions() {
@@ -182,7 +183,7 @@ class McpToolBridgeTest {
           .map(
               n ->
                   com.lantz.mcp.api.ToolDefinition.of(
-                      n, "Tool " + n, List.of(), p -> false, (args, key) -> TestTools.text(n)))
+                      n, prefix + n, List.of(), p -> false, (args, key) -> TestTools.text(n)))
           .toList();
     }
 
@@ -216,6 +217,25 @@ class McpToolBridgeTest {
           .containsExactlyInAnyOrder("b", "c");
       // The tools/list catalog is rebuilt too.
       assertThat(provider.getToolInfo().path("tools")).hasSize(2);
+    } finally {
+      server.closeGracefully();
+    }
+  }
+
+  @Test
+  void syncReplacesAToolWhoseDescriptionChanged() {
+    // Ai-router#7: git-agent changed a tool's description; /mcp kept the old one.
+    final ChangingTools provider = new ChangingTools();
+    final McpToolBridge bridge = new McpToolBridge(provider, "mcp:");
+    final McpSyncServer server =
+        bridge.build(McpServer.sync(new StdioTransportProvider(McpToolBridge.JSON, System.err)));
+    try {
+      provider.prefix = "Now: ";
+      assertThat(bridge.sync(server)).containsExactlyInAnyOrder("~a", "~b");
+      assertThat(server.listTools())
+          .extracting(McpSchema.Tool::description)
+          .containsExactlyInAnyOrder("Now: a", "Now: b");
+      assertThat(bridge.sync(server)).isEmpty();
     } finally {
       server.closeGracefully();
     }
