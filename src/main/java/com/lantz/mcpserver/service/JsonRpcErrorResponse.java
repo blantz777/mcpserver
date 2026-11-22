@@ -94,9 +94,6 @@ final class JsonRpcErrorResponse extends HttpServletResponseWrapper {
    *
    * @throws IOException if writing fails
    */
-  // setCharacterEncoding(String), not the Servlet 6.1 Charset overload: consumers still on Tomcat
-  // 10.1 (Servlet 6.0) would fail with NoSuchMethodError.
-  @SuppressWarnings("PMD.UseStandardCharsets")
   void finish() throws IOException {
     if (errorStatus != 0) {
       final String sdkMessage = buffer == null ? null : sdkMessage(buffer.toString());
@@ -104,7 +101,7 @@ final class JsonRpcErrorResponse extends HttpServletResponseWrapper {
       final HttpServletResponse target = (HttpServletResponse) getResponse();
       target.setStatus(errorStatus);
       target.setContentType("application/json");
-      target.setCharacterEncoding("UTF-8");
+      target.setCharacterEncoding(StandardCharsets.UTF_8);
       target.setContentLength(body.length);
       target.getOutputStream().write(body);
       target.flushBuffer();
