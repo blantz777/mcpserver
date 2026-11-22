@@ -28,6 +28,10 @@ Artifact coordinates: **`com.lantz:mcpserver:2.1.1-SNAPSHOT`**
 - **`compileOnly` Spring** — `spring-webmvc`, `spring-boot`, `spring-boot-autoconfigure`, the
   Jakarta servlet API, and `slf4j-api` are declared `compileOnly`. They must be present in the
   consuming application's runtime classpath (any Spring Boot web app provides them automatically).
+  Compiled against Spring Boot 4.2.0 / Spring Framework 7.1.0 and servlet-api 6.1.0 (Tomcat 11).
+  Until every consumer is on Boot 4, main code stays to API that also exists in Boot 3.5 / Servlet
+  6.0 (e.g. `setCharacterEncoding(String)`, not the 6.1 `Charset` overload, with PMD's
+  `UseStandardCharsets` suppressed there): a 6.1-only call fails on Tomcat 10.1 at runtime.
 - **`api` Jackson** — `jackson-databind` is part of the public API surface (`ArrayNode`,
   `ObjectNode` appear in `McpToolProvider` and `ToolDefinition` method signatures).
 - **`api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
