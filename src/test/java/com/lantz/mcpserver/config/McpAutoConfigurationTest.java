@@ -75,6 +75,13 @@ class McpAutoConfigurationTest {
       properties = {"mcp.server.http=false", "spring.main.web-application-type=none"})
   class StdioModeExplicit {
 
+    // The context starts StdioMcpServer, which reads System.in until it closes. Gradle's test JVM
+    // has an empty stdin; PIT's has an open pipe, so the run blocked there for good
+    // (cluster-build#29). An empty stdin, set before Spring builds the context, ends it at once.
+    static {
+      System.setIn(new java.io.ByteArrayInputStream(new byte[0]));
+    }
+
     @Autowired(required = false)
     StdioMcpServer stdioMcpServer;
 
