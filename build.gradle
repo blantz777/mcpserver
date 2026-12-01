@@ -113,7 +113,7 @@ ext {
     // artifact would pull in Jackson 3; the cluster keeps Jackson 2 for its own code).
     mcpSdkVersion   = '2.1.0'
     // Test-only: the client Ai-router's mcpclient uses to talk to MCP servers over HTTP.
-    langchain4jVersion = '1.23.0-beta33'
+    langchain4jVersion = '1.24.1-beta34'
 }
 
 dependencies {
