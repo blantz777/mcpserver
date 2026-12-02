@@ -9,12 +9,43 @@ import java.util.List;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.boot.test.context.runner.WebApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 class McpAutoConfigurationTest {
+
+  private static final McpToolProvider NO_TOOLS = List::of;
+
+  @Test
+  void servletAppGetsAWorkingServiceAndController() {
+    new WebApplicationContextRunner()
+        .withConfiguration(AutoConfigurations.of(McpAutoConfiguration.class))
+        .withBean(McpToolProvider.class, () -> NO_TOOLS)
+        .run(
+            context -> {
+              assertThat(context).hasNotFailed().doesNotHaveBean(StdioMcpServer.class);
+              assertThat(context.getBean(McpService.class)).isNotNull();
+              assertThat(context.getBean(McpController.class)).isNotNull();
+            });
+  }
+
+  @Test
+  void stdioModeGetsAStdioServer() {
+    new ApplicationContextRunner()
+        .withConfiguration(AutoConfigurations.of(McpAutoConfiguration.class))
+        .withBean(McpToolProvider.class, () -> NO_TOOLS)
+        .withPropertyValues("mcp.server.http=false")
+        .run(
+            context -> {
+              assertThat(context).hasNotFailed().doesNotHaveBean(McpService.class);
+              assertThat(context.getBean(StdioMcpServer.class)).isNotNull();
+            });
+  }
 
   @Configuration
   @EnableAutoConfiguration

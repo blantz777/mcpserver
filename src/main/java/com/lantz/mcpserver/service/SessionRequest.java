@@ -95,9 +95,9 @@ final class SessionRequest extends HttpServletRequestWrapper {
 
   @Override
   public BufferedReader getReader() throws IOException {
-    return body == null
-        ? super.getReader()
-        : new BufferedReader(new InputStreamReader(getInputStream(), StandardCharsets.UTF_8));
+    return replacesBody
+        ? new BufferedReader(new InputStreamReader(getInputStream(), StandardCharsets.UTF_8))
+        : super.getReader();
   }
 
   /** In-memory servlet input stream. */

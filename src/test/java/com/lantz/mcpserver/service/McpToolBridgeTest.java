@@ -17,8 +17,10 @@ import io.modelcontextprotocol.server.McpSyncServer;
 import io.modelcontextprotocol.server.McpSyncServerExchange;
 import io.modelcontextprotocol.spec.McpError;
 import io.modelcontextprotocol.spec.McpSchema;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 
 class McpToolBridgeTest {
@@ -249,5 +251,88 @@ class McpToolBridgeTest {
       assertThat(service.refreshTools()).containsExactly("+z");
       assertThat(service.refreshTools()).isEmpty();
     }
+  }
+
+  /** TestTools that records how the progress sink is bound and cleared. */
+  static final class ProgressRecordingTools extends TestTools {
+    final List<String> bindings = new ArrayList<>();
+
+    @Override
+    public void onToolCallProgress(final Consumer<String> sink) {
+      bindings.add(sink == null ? "clear" : "bind");
+      super.onToolCallProgress(sink);
+    }
+  }
+
+  @Test
+  void theProgressSinkIsBoundAndClearedOnlyForAClientToken() {
+    final ProgressRecordingTools tools = new ProgressRecordingTools();
+    final McpToolBridge bridge = new McpToolBridge(tools, "mcp:");
+    bridge.callTool(exchange(), McpSchema.CallToolRequest.builder().name("slow").build());
+    assertThat(tools.bindings).isEmpty();
+
+    bridge.callTool(
+        exchange(),
+        McpSchema.CallToolRequest.builder().name("slow").meta(Map.of("progressToken", 1)).build());
+    assertThat(tools.bindings).containsExactly("bind", "clear");
+  }
+
+  @Test
+  void aPromptWithoutArgumentsGetsAnEmptyObject() {
+    final McpSchema.GetPromptResult prompt =
+        new McpToolBridge(new TestTools(), "mcp:")
+            .getPrompt(exchange(), new McpSchema.GetPromptRequest("echo", null));
+    assertThat(((McpSchema.TextContent) prompt.messages().getFirst().content()).text())
+        .isEqualTo("Use echo: ");
+  }
+
+  @Test
+  void syncLeavesUnchangedPromptsRegisteredAsTheyAre() {
+    // Re-registering a prompt makes the SDK log "Replace existing Prompt" on every refresh.
+    final ChangingTools provider = new ChangingTools();
+    final McpToolBridge bridge = new McpToolBridge(provider, "mcp:");
+    final McpSyncServer server =
+        bridge.build(McpServer.sync(new StdioTransportProvider(McpToolBridge.JSON, System.err)));
+    try {
+      final Map<String, McpSchema.Prompt> before = byName(server.listPrompts());
+      provider.names = List.of("a", "b", "c");
+      assertThat(bridge.sync(server)).containsExactly("+c");
+      final Map<String, McpSchema.Prompt> after = byName(server.listPrompts());
+      assertThat(after).containsOnlyKeys("a", "b", "c");
+      assertThat(after.get("a")).isSameAs(before.get("a"));
+      assertThat(after.get("b")).isSameAs(before.get("b"));
+    } finally {
+      server.closeGracefully();
+    }
+  }
+
+  private static Map<String, McpSchema.Prompt> byName(final List<McpSchema.Prompt> prompts) {
+    final Map<String, McpSchema.Prompt> map = new java.util.HashMap<>();
+    prompts.forEach(p -> map.put(p.name(), p));
+    return map;
+  }
+
+  @Test
+  void toolsCalledWithoutArgumentsGetAnEmptyObjectNode() {
+    final List<JsonNode> seen = new ArrayList<>();
+    final TestTools tools =
+        new TestTools() {
+          @Override
+          public ArrayNode dispatchToolCall(
+              final String name, final JsonNode arguments, final String memoryKey)
+              throws Exception {
+            seen.add(arguments);
+            return super.dispatchToolCall(name, arguments, memoryKey);
+          }
+        };
+    new McpToolBridge(tools, "mcp:")
+        .callTool(exchange(), McpSchema.CallToolRequest.builder().name("echo").build());
+    assertThat(seen)
+        .singleElement()
+        .satisfies(
+            args -> {
+              assertThat(args.isObject()).isTrue();
+              assertThat(args.isEmpty()).isTrue();
+            });
   }
 }

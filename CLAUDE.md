@@ -211,12 +211,13 @@ McpToolProvider.TOOL_CATALOG_CACHE.clear();
 ```
 
 Coverage gate: **LINE ≥ 0.95 AND BRANCH ≥ 0.95** (`jacocoTestCoverageVerification`, wired into
-`check`). Current actuals are ~0.984 line / ~0.973 branch.
+`check`). Current actuals are ~0.996 line / 1.0 branch. Mutation testing (PIT, `./gradlew pitest`, cluster-build's weekly job) is at 100% (2026-12-02); the target is 100%, so a change should come with tests that kill its mutants.
 
 Tests use:
 - **`config/McpAutoConfigurationTest`** — two nested `@SpringBootTest` slices: HTTP mode (the
   default when spring-webmvc is present and `mcp.server.http` is not `false`) and stdio mode
-  (`mcp.server.http=false`)
+  (`mcp.server.http=false`); plus `WebApplicationContextRunner` / `ApplicationContextRunner` tests of the beans each
+  mode creates (PIT credits these; it doesn't credit the nested `@SpringBootTest` classes)
 - **`config/McpToolProviderTest`** — tests for the interface's default methods using lambda implementations
 - **`controller/McpControllerTest`** — MockMvc standalone unit tests; `McpService` is mocked
 - **`service/McpHttpIntegrationTest`** — end to end on Tomcat with the LangChain4j MCP client

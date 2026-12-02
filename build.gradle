@@ -236,6 +236,9 @@ pitest {
     junit5PluginVersion = '1.2.3'
     targetClasses = ['com.lantz.*']
     excludedTestClasses = ['*LiveTest']
+    // StdioMcpServer.serveThenClose: serve(), then the SDK server's close at stdin EOF. The session
+    // has nothing in flight by then and the stdio transport's close is a no-op: no test can see it.
+    excludedMethods = ['serveThenClose']
     threads = 4
     mutators = ['STRONGER']
     outputFormats = ['XML', 'HTML']

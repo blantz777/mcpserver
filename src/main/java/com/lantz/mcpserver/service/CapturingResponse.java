@@ -79,12 +79,12 @@ final class CapturingResponse extends HttpServletResponseWrapper {
   }
 
   /**
-   * Returns what was written.
+   * Returns what was written. The writer has no buffer of its own (a {@link PrintWriter} over a
+   * {@link StringWriter} writes straight through), so nothing needs flushing first.
    *
    * @return the captured body text
    */
   String body() {
-    writer.flush();
     return body.toString();
   }
 }

@@ -53,6 +53,11 @@ class TransportWrappersTest {
     response.finish();
     assertThat(raw.getStatus()).isEqualTo(400);
     assertThat(raw.getContentAsString()).contains("Bad Request: Bad thing").doesNotContain("stack");
+    // A complete, committed UTF-8 JSON body with its length declared.
+    assertThat(raw.getContentType()).isEqualTo("application/json;charset=UTF-8");
+    assertThat(raw.getCharacterEncoding()).isEqualTo("UTF-8");
+    assertThat(raw.getContentLength()).isEqualTo(raw.getContentAsByteArray().length).isPositive();
+    assertThat(raw.isCommitted()).isTrue();
   }
 
   @Test
@@ -153,6 +158,14 @@ class TransportWrappersTest {
   void sessionRequestReaderWithoutReplacementIsTheOriginal() throws Exception {
     final MockHttpServletRequest raw = new MockHttpServletRequest("POST", "/mcp");
     raw.setContent("abc".getBytes(StandardCharsets.UTF_8));
+    assertThat(new SessionRequest(raw, "s", null).getReader().readLine()).isEqualTo("abc");
+  }
+
+  @Test
+  void sessionRequestReaderWithoutReplacementKeepsTheRequestCharset() throws Exception {
+    final MockHttpServletRequest raw = new MockHttpServletRequest("POST", "/mcp");
+    raw.setCharacterEncoding("UTF-16");
+    raw.setContent("abc".getBytes(StandardCharsets.UTF_16));
     assertThat(new SessionRequest(raw, "s", null).getReader().readLine()).isEqualTo("abc");
   }
 

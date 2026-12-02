@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.modelcontextprotocol.server.McpServer;
+import io.modelcontextprotocol.server.McpSyncServer;
+import java.io.BufferedOutputStream;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -12,6 +16,8 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 class StdioMcpServerTest {
@@ -139,5 +145,74 @@ class StdioMcpServerTest {
   @Test
   void defaultConstructorUsesSystemStreams() {
     assertThat(new StdioMcpServer(new TestTools())).isNotNull();
+  }
+
+  @Test
+  void instructionsAreSentOnlyWhenTheProviderHasThem() throws IOException {
+    assertThat(run(INITIALIZE).getFirst().path("result").has("instructions")).isFalse();
+
+    final TestTools withInstructions =
+        new TestTools() {
+          @Override
+          public ObjectNode buildInitializeResult(final JsonNode requestBody) {
+            return super.buildInitializeResult(requestBody).put("instructions", "Use the tools.");
+          }
+        };
+    assertThat(
+            run(withInstructions, INITIALIZE)
+                .getFirst()
+                .path("result")
+                .path("instructions")
+                .asText())
+        .isEqualTo("Use the tools.");
+  }
+
+  @Test
+  void eachResponseIsFlushedBeforeTheNextLineIsRead() {
+    // System.out buffers: a response that is not flushed never reaches a waiting client.
+    final ByteArrayOutputStream sink = new ByteArrayOutputStream();
+    final byte[] first = (INITIALIZE + "\n").getBytes(StandardCharsets.UTF_8);
+    final AtomicReference<String> seenAtSecondRead = new AtomicReference<>();
+    final InputStream in =
+        new InputStream() {
+          private boolean delivered;
+
+          @Override
+          public int read() {
+            throw new UnsupportedOperationException();
+          }
+
+          @Override
+          public int read(final byte[] buf, final int off, final int len) {
+            if (delivered) {
+              seenAtSecondRead.set(sink.toString(StandardCharsets.UTF_8));
+              return -1;
+            }
+            delivered = true;
+            System.arraycopy(first, 0, buf, off, first.length);
+            return first.length;
+          }
+        };
+    new StdioMcpServer(new TestTools(), in, new BufferedOutputStream(sink)).run();
+    assertThat(seenAtSecondRead.get()).contains("\"id\":1").contains("protocolVersion");
+  }
+
+  @Test
+  void notificationsToClientsAreWrittenAsLines() throws IOException {
+    final ByteArrayOutputStream out = new ByteArrayOutputStream();
+    final StdioTransportProvider transport = new StdioTransportProvider(McpToolBridge.JSON, out);
+    final McpSyncServer server =
+        new McpToolBridge(new TestTools(), "stdio:")
+            .build(McpServer.sync(transport).immediateExecution(true));
+    try {
+      transport.notifyClients("notifications/one", Map.of("n", 1)).block();
+      transport.notifyClient("any", "notifications/two", Map.of("n", 2)).block();
+    } finally {
+      server.closeGracefully();
+    }
+    final String[] lines = out.toString(StandardCharsets.UTF_8).split("\n");
+    assertThat(lines).hasSize(2);
+    assertThat(MAPPER.readTree(lines[0]).path("method").asText()).isEqualTo("notifications/one");
+    assertThat(MAPPER.readTree(lines[1]).path("params").path("n").asInt()).isEqualTo(2);
   }
 }

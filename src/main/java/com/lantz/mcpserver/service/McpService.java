@@ -85,10 +85,13 @@ public class McpService implements AutoCloseable {
             return thread;
           });
 
-  /** Largest request body accepted when session recovery has to buffer it (the SDK's limit). */
+  /** Largest request body accepted (the SDK's default limit, set explicitly on the transport). */
   static final int MAX_BODY_BYTES = 16 * 1024 * 1024;
 
   private static final String POST = "POST";
+
+  /** Longest client session id written to the log. */
+  private static final int MAX_LOGGED_ID = 80;
 
   private static final Logger log = LoggerFactory.getLogger(McpService.class);
 
@@ -174,6 +177,9 @@ public class McpService implements AutoCloseable {
             // SDK's own ping scheduler to keep alive; request streams use SseKeepAliveResponse.
             .keepAliveInterval(null)
             .sessionSweepInterval(SESSION_SWEEP_INTERVAL)
+            // Session recovery buffers a body itself and relies on this limit (see
+            // postWithRecovery).
+            .maxRequestSize(MAX_BODY_BYTES)
             .build();
     this.bridge = new McpToolBridge(tools, "mcp:");
     this.server = bridge.build(McpServer.sync(transport));
@@ -202,7 +208,8 @@ public class McpService implements AutoCloseable {
   static ServerHttpHeaderValidator originValidator(final List<String> allowedOrigins) {
     final List<String> extra = new ArrayList<>();
     for (final String origin : allowedOrigins) {
-      if (origin != null && !origin.isBlank()) {
+      // A blank entry needs no filtering: it never matches, since a blank Origin is not checked.
+      if (origin != null) {
         extra.add(origin.strip());
       }
     }
@@ -230,7 +237,8 @@ public class McpService implements AutoCloseable {
    * know is not rejected: the server runs an internal {@code initialize} (latest protocol version,
    * empty client capabilities) and {@code notifications/initialized}, remembers the new session
    * under the client's id, logs a WARN once, and replays the request on it. Later requests with
-   * that id go to the same session; a {@code DELETE} ends it. A request without the header is still
+   * that id go to the same session; a {@code DELETE} ends it. If the SDK does not accept both
+   * internal messages, the client gets the original 404. A request without the header is still
    * rejected with 400. Only the SDK's public HTTP behaviour is used — no SDK internals.
    *
    * @param request the servlet request
@@ -241,7 +249,8 @@ public class McpService implements AutoCloseable {
   public void handle(final HttpServletRequest request, final HttpServletResponse response)
       throws ServletException, IOException {
     final String clientId = request.getHeader(SessionRequest.SESSION_HEADER);
-    if (!sessionRecovery || clientId == null || clientId.isBlank()) {
+    // A blank id needs no check of its own: the SDK rejects it with 400 (never 404) either way.
+    if (!sessionRecovery || clientId == null) {
       dispatch(request, response).finish();
     } else if (POST.equalsIgnoreCase(request.getMethod())) {
       postWithRecovery(request, response, clientId);
@@ -272,17 +281,13 @@ public class McpService implements AutoCloseable {
   private void postWithRecovery(
       final HttpServletRequest request, final HttpServletResponse response, final String clientId)
       throws ServletException, IOException {
+    // One byte more than the limit is enough to tell an oversized body: the SDK answers a replayed
+    // body longer than MAX_BODY_BYTES with 413 before it looks at the session.
     final byte[] body = request.getInputStream().readNBytes(MAX_BODY_BYTES + 1);
-    JsonRpcErrorResponse outcome;
-    if (body.length > MAX_BODY_BYTES) {
-      outcome = new JsonRpcErrorResponse(response);
-      outcome.sendError(HttpServletResponse.SC_REQUEST_ENTITY_TOO_LARGE);
-    } else {
-      final String serverId = recoveredSessions.getOrDefault(clientId, clientId);
-      outcome = dispatch(new SessionRequest(request, serverId, body), response);
-      if (outcome.errorStatus() == HttpServletResponse.SC_NOT_FOUND) {
-        outcome = retryRecovered(request, response, clientId, serverId, body, outcome);
-      }
+    final String serverId = recoveredSessions.getOrDefault(clientId, clientId);
+    JsonRpcErrorResponse outcome = dispatch(new SessionRequest(request, serverId, body), response);
+    if (outcome.errorStatus() == HttpServletResponse.SC_NOT_FOUND) {
+      outcome = retryRecovered(request, response, clientId, serverId, body, outcome);
     }
     outcome.finish();
   }
@@ -312,7 +317,7 @@ public class McpService implements AutoCloseable {
   /**
    * Creates a server session standing in for the unknown client session {@code clientId}.
    *
-   * @return the new server session id, or {@code null} if the internal initialize failed
+   * @return the new server session id, or {@code null} if no session could be started
    */
   private String recover(
       final HttpServletRequest request,
@@ -323,30 +328,49 @@ public class McpService implements AutoCloseable {
     synchronized (recoveryLock) {
       String serverId = recoveredSessions.get(clientId);
       if (serverId == null || serverId.equals(failedId)) { // else: recovered by another request
-        final CapturingResponse init = new CapturingResponse(response);
-        final Charset charset = charsetOf(request);
-        transport.service(
-            new SessionRequest(request, null, INITIALIZE_JSON.getBytes(charset)), init);
-        // The SDK sets the session header only on a successful initialize.
-        serverId = init.getHeader(SessionRequest.SESSION_HEADER);
+        serverId = startSession(request, response);
         if (serverId != null) {
-          transport.service(
-              new SessionRequest(request, serverId, INITIALIZED_JSON.getBytes(charset)),
-              new CapturingResponse(response));
           recoveredSessions.put(clientId, serverId);
           log.warn(
               "MCP session '{}' is unknown (server restarted or session expired); serving it on"
                   + " new session {} (mcp.server.session-recovery=true)",
               printable(clientId),
               serverId);
-        } else {
-          log.error(
-              "MCP session recovery failed: internal initialize returned {}", init.getStatus());
-          serverId = null; // NOPMD - NullAssignment: null signals "not recovered" to the caller
         }
       }
       return serverId;
     }
+  }
+
+  /**
+   * Starts a server session through the SDK's HTTP path: {@code initialize}, then {@code
+   * notifications/initialized}, both answered into {@link CapturingResponse}s.
+   *
+   * @return the new session id, or {@code null} (logged) if the SDK did not accept both messages
+   */
+  private String startSession(final HttpServletRequest request, final HttpServletResponse response)
+      throws ServletException, IOException {
+    final Charset charset = charsetOf(request);
+    final CapturingResponse init = new CapturingResponse(response);
+    transport.service(new SessionRequest(request, null, INITIALIZE_JSON.getBytes(charset)), init);
+    // The SDK sets the session header only on a successful initialize.
+    final String serverId = init.getHeader(SessionRequest.SESSION_HEADER);
+    String started = null;
+    if (serverId == null) {
+      log.error("MCP session recovery failed: internal initialize returned {}", init.getStatus());
+    } else {
+      final CapturingResponse initialized = new CapturingResponse(response);
+      transport.service(
+          new SessionRequest(request, serverId, INITIALIZED_JSON.getBytes(charset)), initialized);
+      if (initialized.getStatus() == HttpServletResponse.SC_ACCEPTED) {
+        started = serverId;
+      } else {
+        log.error(
+            "MCP session recovery failed: internal notifications/initialized returned {}",
+            initialized.getStatus());
+      }
+    }
+    return started;
   }
 
   /** The charset the SDK will decode a replayed body with (that of the client's request). */
@@ -358,7 +382,7 @@ public class McpService implements AutoCloseable {
   /** A client-supplied id made safe for a log line. */
   private static String printable(final String clientId) {
     final String safe = clientId.replaceAll("[^A-Za-z0-9._:-]", "_");
-    return safe.length() > 80 ? safe.substring(0, 80) : safe;
+    return safe.substring(0, Math.min(safe.length(), MAX_LOGGED_ID));
   }
 
   /**

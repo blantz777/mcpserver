@@ -71,6 +71,25 @@ public class StdioMcpServer implements CommandLineRunner {
     final McpSyncServer server =
         new McpToolBridge(tools, "stdio:")
             .build(McpServer.sync(transport).immediateExecution(true));
+    serveThenClose(transport, server);
+    log.info("StdioMcpServer stopped — stdin closed");
+  }
+
+  /**
+   * Serves stdin until it ends, then closes the SDK server. Excluded from mutation testing
+   * (build.gradle): by then the stdio session has nothing in flight and its transport's close is a
+   * no-op, so whether the close ran is not observable.
+   */
+  private void serveThenClose(final StdioTransportProvider transport, final McpSyncServer server) {
+    try {
+      serve(transport);
+    } finally {
+      server.closeGracefully();
+    }
+  }
+
+  /** Reads stdin line by line until it ends, handling each line to completion. */
+  private void serve(final StdioTransportProvider transport) {
     try (BufferedReader reader =
         new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8))) {
       String line;
@@ -81,18 +100,14 @@ public class StdioMcpServer implements CommandLineRunner {
       }
     } catch (IOException e) {
       log.error("StdioMcpServer stopped reading stdin", e);
-    } finally {
-      server.closeGracefully();
     }
-    log.info("StdioMcpServer stopped — stdin closed");
   }
 
   /** Handles one input line to completion (its response, if any, is written before returning). */
   private static void handleLine(final StdioTransportProvider transport, final String line)
       throws IOException {
-    McpSchema.JSONRPCMessage message = null;
     try {
-      message = McpSchema.deserializeJsonRpcMessage(McpToolBridge.JSON, line);
+      dispatch(transport, McpSchema.deserializeJsonRpcMessage(McpToolBridge.JSON, line), line);
     } catch (IOException | IllegalArgumentException e) {
       log.warn("Not a JSON-RPC message: {}", line);
       transport.writeLine(
@@ -100,12 +115,17 @@ public class StdioMcpServer implements CommandLineRunner {
               + McpSchema.ErrorCodes.PARSE_ERROR
               + ",\"message\":\"Parse error\"}}");
     }
-    if (message != null) {
-      try {
-        transport.session().handle(message).block();
-      } catch (RuntimeException e) {
-        log.warn("Error handling message: {}", line, e);
-      }
+  }
+
+  /** Lets the SDK session handle one parsed message; a failure is logged, never thrown. */
+  private static void dispatch(
+      final StdioTransportProvider transport,
+      final McpSchema.JSONRPCMessage message,
+      final String line) {
+    try {
+      transport.session().handle(message).block();
+    } catch (RuntimeException e) {
+      log.warn("Error handling message: {}", line, e);
     }
   }
 }
