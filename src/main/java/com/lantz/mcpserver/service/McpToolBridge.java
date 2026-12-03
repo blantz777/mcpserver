@@ -98,9 +98,9 @@ final class McpToolBridge {
 
   /**
    * Brings a built server's tools and prompts in line with the provider's current list: removes the
-   * ones it no longer has, adds new ones, and replaces a tool whose description or parameters
-   * changed. For providers whose tools change after startup, e.g. an MCP server that connects late
-   * or restarts with new tools.
+   * ones it no longer has, adds new ones, and replaces a tool or prompt whose description or
+   * parameters changed. For providers whose tools change after startup, e.g. an MCP server that
+   * connects late or restarts with new tools.
    *
    * @param server the server {@link #build} returned
    * @return the tools added, removed and replaced, e.g. {@code "+git_ls_tree"}, {@code
@@ -109,23 +109,29 @@ final class McpToolBridge {
   List<String> sync(final McpSyncServer server) {
     McpToolProvider.TOOL_CATALOG_CACHE.remove(tools.getClass());
     final List<String> changes = syncTools(server);
-    final List<SyncPromptSpecification> promptSpecs = promptSpecifications();
-    final java.util.Set<String> wantedPrompts =
-        promptSpecs.stream()
-            .map(p -> p.prompt().name())
-            .collect(java.util.stream.Collectors.toSet());
-    final java.util.Set<String> presentPrompts = new java.util.HashSet<>();
+    syncPrompts(server);
+    return changes;
+  }
+
+  /**
+   * Brings the server's prompts in line with the provider's: adds new ones, removes gone ones, and
+   * replaces one whose description or arguments changed (mcpserver#1). An unchanged prompt is left
+   * alone, since re-registering it makes the SDK log "Replace existing Prompt" on every refresh.
+   *
+   * @param server the server
+   */
+  private void syncPrompts(final McpSyncServer server) {
+    final Map<String, SyncPromptSpecification> wanted = new java.util.LinkedHashMap<>();
+    promptSpecifications().forEach(spec -> wanted.put(spec.prompt().name(), spec));
     for (final McpSchema.Prompt prompt : server.listPrompts()) {
-      if (wantedPrompts.contains(prompt.name())) {
-        presentPrompts.add(prompt.name());
-      } else {
+      final SyncPromptSpecification now = wanted.get(prompt.name());
+      if (now == null || !now.prompt().equals(prompt)) {
         server.removePrompt(prompt.name());
+      } else {
+        wanted.remove(prompt.name());
       }
     }
-    for (final SyncPromptSpecification spec : promptSpecs) {
-      if (!presentPrompts.contains(spec.prompt().name())) server.addPrompt(spec);
-    }
-    return changes;
+    wanted.values().forEach(server::addPrompt);
   }
 
   /**

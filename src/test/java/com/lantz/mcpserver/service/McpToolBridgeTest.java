@@ -178,6 +178,7 @@ class McpToolBridgeTest {
   static final class ChangingTools implements com.lantz.mcpserver.config.McpToolProvider {
     volatile List<String> names = List.of("a", "b");
     volatile String prefix = "Tool ";
+    volatile String renamed = "";
 
     @Override
     public List<com.lantz.mcp.api.ToolDefinition> toolDefinitions() {
@@ -185,7 +186,11 @@ class McpToolBridgeTest {
           .map(
               n ->
                   com.lantz.mcp.api.ToolDefinition.of(
-                      n, prefix + n, List.of(), p -> false, (args, key) -> TestTools.text(n)))
+                      n,
+                      (n.equals(renamed) ? "Now: " : prefix) + n,
+                      List.of(),
+                      p -> false,
+                      (args, key) -> TestTools.text(n)))
           .toList();
     }
 
@@ -301,6 +306,28 @@ class McpToolBridgeTest {
       assertThat(after).containsOnlyKeys("a", "b", "c");
       assertThat(after.get("a")).isSameAs(before.get("a"));
       assertThat(after.get("b")).isSameAs(before.get("b"));
+    } finally {
+      server.closeGracefully();
+    }
+  }
+
+  @Test
+  void syncReplacesThePromptOfAChangedToolOnly() {
+    // mcpserver#1: a changed tool's slash-command prompt kept the old description.
+    final ChangingTools provider = new ChangingTools();
+    final McpToolBridge bridge = new McpToolBridge(provider, "mcp:");
+    final McpSyncServer server =
+        bridge.build(McpServer.sync(new StdioTransportProvider(McpToolBridge.JSON, System.err)));
+    try {
+      final Map<String, McpSchema.Prompt> before = byName(server.listPrompts());
+      provider.renamed = "a";
+      assertThat(bridge.sync(server)).containsExactly("~a");
+      final Map<String, McpSchema.Prompt> after = byName(server.listPrompts());
+      assertThat(after).containsOnlyKeys("a", "b");
+      assertThat(after.get("a").description()).isEqualTo("Now: a");
+      assertThat(after.get("b")).isSameAs(before.get("b"));
+      assertThat(bridge.sync(server)).isEmpty();
+      assertThat(byName(server.listPrompts()).get("a")).isSameAs(after.get("a"));
     } finally {
       server.closeGracefully();
     }
