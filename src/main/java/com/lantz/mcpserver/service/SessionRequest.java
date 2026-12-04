@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Request wrapper used by session recovery: replaces the {@code Mcp-Session-Id} header (or removes
@@ -23,7 +24,7 @@ final class SessionRequest extends HttpServletRequestWrapper {
   /** The session header name. */
   static final String SESSION_HEADER = "Mcp-Session-Id";
 
-  private final String sessionId;
+  private final @Nullable String sessionId;
   private final byte[] body;
   private final boolean replacesBody;
 
@@ -34,11 +35,14 @@ final class SessionRequest extends HttpServletRequestWrapper {
    * @param sessionId the session id to present, or {@code null} for no session header
    * @param body the body to present, or {@code null} to keep the original body
    */
-  SessionRequest(final HttpServletRequest request, final String sessionId, final byte[] body) {
+  SessionRequest(
+      final HttpServletRequest request,
+      final @Nullable String sessionId,
+      final byte @Nullable [] body) {
     super(request);
     this.sessionId = sessionId;
     this.replacesBody = body != null;
-    this.body = replacesBody ? body.clone() : new byte[0];
+    this.body = body != null ? body.clone() : new byte[0];
   }
 
   private static boolean isSessionHeader(final String name) {
@@ -46,7 +50,7 @@ final class SessionRequest extends HttpServletRequestWrapper {
   }
 
   @Override
-  public String getHeader(final String name) {
+  public @Nullable String getHeader(final String name) {
     return isSessionHeader(name) ? sessionId : super.getHeader(name);
   }
 

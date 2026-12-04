@@ -10,6 +10,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import reactor.core.publisher.Mono;
 
 /**
@@ -28,7 +30,7 @@ final class StdioTransportProvider implements McpServerTransportProvider {
   private final McpJsonMapper json;
   private final OutputStream out;
   private final Transport transport = new Transport();
-  private McpServerSession session;
+  private @Nullable McpServerSession session;
 
   /**
    * Creates the transport.
@@ -52,22 +54,22 @@ final class StdioTransportProvider implements McpServerTransportProvider {
    * @return the session
    */
   McpServerSession session() {
-    return session;
+    return Objects.requireNonNull(session, "no session yet: setSessionFactory was not called");
   }
 
   @Override
   public Mono<Void> notifyClients(final String method, final Object params) {
-    return session.sendNotification(method, params);
+    return session().sendNotification(method, params);
   }
 
   @Override
   public Mono<Void> notifyClient(final String sessionId, final String method, final Object params) {
-    return session.sendNotification(method, params);
+    return session().sendNotification(method, params);
   }
 
   @Override
   public Mono<Void> closeGracefully() {
-    return session.closeGracefully();
+    return session().closeGracefully();
   }
 
   /**

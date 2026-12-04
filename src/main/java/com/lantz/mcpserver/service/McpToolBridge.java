@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -220,10 +221,10 @@ final class McpToolBridge {
    * @return the {@code tools/call} result
    */
   static McpSchema.CallToolResult toCallToolResult(
-      final ArrayNode content, final String errorMessage) {
+      final @Nullable ArrayNode content, final @Nullable String errorMessage) {
     // A tool that returned a failure (e.g. a relayed external MCP tool's error) marks its block
     // via ToolErrors rather than throwing.
-    final boolean flagged = ToolErrors.takeError(content);
+    final boolean flagged = content != null && ToolErrors.takeError(content);
     final ObjectNode result = MAPPER.createObjectNode();
     if (errorMessage == null && content == null) {
       result.putArray("content");

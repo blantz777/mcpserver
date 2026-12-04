@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -319,7 +320,7 @@ public class McpService implements AutoCloseable {
    *
    * @return the new server session id, or {@code null} if no session could be started
    */
-  private String recover(
+  private @Nullable String recover(
       final HttpServletRequest request,
       final HttpServletResponse response,
       final String clientId,
@@ -348,14 +349,15 @@ public class McpService implements AutoCloseable {
    *
    * @return the new session id, or {@code null} (logged) if the SDK did not accept both messages
    */
-  private String startSession(final HttpServletRequest request, final HttpServletResponse response)
+  private @Nullable String startSession(
+      final HttpServletRequest request, final HttpServletResponse response)
       throws ServletException, IOException {
     final Charset charset = charsetOf(request);
     final CapturingResponse init = new CapturingResponse(response);
     transport.service(new SessionRequest(request, null, INITIALIZE_JSON.getBytes(charset)), init);
     // The SDK sets the session header only on a successful initialize.
     final String serverId = init.getHeader(SessionRequest.SESSION_HEADER);
-    String started = null;
+    @Nullable String started = null;
     if (serverId == null) {
       log.error("MCP session recovery failed: internal initialize returned {}", init.getStatus());
     } else {

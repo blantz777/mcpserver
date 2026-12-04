@@ -9,6 +9,7 @@ import com.lantz.mcp.api.ToolParameter;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Abstraction over an MCP tool set.
@@ -100,7 +101,7 @@ public interface McpToolProvider {
    * @param sink a progress consumer that emits MCP {@code notifications/progress} SSE events back
    *     to the client, or {@code null} to clear the sink after the tool call completes
    */
-  default void onToolCallProgress(java.util.function.Consumer<String> sink) {}
+  default void onToolCallProgress(java.util.function.@Nullable Consumer<String> sink) {}
 
   // ── Default: initialize response ──────────────────────────────────────────
 
@@ -136,7 +137,7 @@ public interface McpToolProvider {
    * @param prompt the (already-stripped) user prompt to test against each tool's predicate
    * @return the matching tool's {@link ToolDefinition#name()}, or {@code null}
    */
-  default String findMcpTool(final String prompt) {
+  default @Nullable String findMcpTool(final String prompt) {
     return toolDefinitions().stream()
         .filter(t -> t.hasTool(prompt))
         .map(ToolDefinition::name)

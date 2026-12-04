@@ -7,6 +7,7 @@ import java.io.StringWriter;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Response wrapper that keeps everything the SDK writes to itself, so that session recovery can run
@@ -59,7 +60,7 @@ final class CapturingResponse extends HttpServletResponseWrapper {
   }
 
   @Override
-  public String getHeader(final String name) {
+  public @Nullable String getHeader(final String name) {
     return headers.get(name.toLowerCase(Locale.ROOT));
   }
 

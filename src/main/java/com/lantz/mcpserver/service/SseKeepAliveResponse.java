@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Response wrapper that keeps an SDK-written SSE response stream alive.
@@ -29,8 +30,8 @@ final class SseKeepAliveResponse extends HttpServletResponseWrapper {
   private final ScheduledExecutorService scheduler;
   private final Duration interval;
   private final Object lock = new Object();
-  private PrintWriter writer;
-  private ScheduledFuture<?> keepAlive;
+  private @Nullable PrintWriter writer;
+  private @Nullable ScheduledFuture<?> keepAlive;
 
   /**
    * Wraps a response.

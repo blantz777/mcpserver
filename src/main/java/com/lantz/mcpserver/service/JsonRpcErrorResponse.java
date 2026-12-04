@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Response wrapper that turns every transport-level error of the SDK into a small JSON-RPC error.
@@ -29,8 +30,8 @@ final class JsonRpcErrorResponse extends HttpServletResponseWrapper {
   static final int SERVER_ERROR = -32000;
 
   private int errorStatus;
-  private StringWriter buffer;
-  private PrintWriter bufferWriter;
+  private @Nullable StringWriter buffer;
+  private @Nullable PrintWriter bufferWriter;
 
   /**
    * Wraps a response.
@@ -109,7 +110,7 @@ final class JsonRpcErrorResponse extends HttpServletResponseWrapper {
   }
 
   /** The {@code jsonRpcError.message} of a serialized {@code McpError}, or {@code null}. */
-  private static String sdkMessage(final String sdkBody) {
+  private static @Nullable String sdkMessage(final String sdkBody) {
     JsonNode text;
     try {
       text = McpToolBridge.MAPPER.readTree(sdkBody).path("jsonRpcError").path("message");
@@ -127,7 +128,7 @@ final class JsonRpcErrorResponse extends HttpServletResponseWrapper {
    * @param sdkMessage the SDK's {@code jsonRpcError.message}, or {@code null}
    * @return the JSON text
    */
-  static String errorBody(final int status, final String sdkMessage) {
+  static String errorBody(final int status, final @Nullable String sdkMessage) {
     final int code;
     final String message;
     switch (status) {
