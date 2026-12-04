@@ -224,7 +224,7 @@ final class McpToolBridge {
       final @Nullable ArrayNode content, final @Nullable String errorMessage) {
     // A tool that returned a failure (e.g. a relayed external MCP tool's error) marks its block
     // via ToolErrors rather than throwing.
-    final boolean flagged = content != null && ToolErrors.takeError(content);
+    final boolean flagged = ToolErrors.takeError(content);
     final ObjectNode result = MAPPER.createObjectNode();
     if (errorMessage == null && content == null) {
       result.putArray("content");
