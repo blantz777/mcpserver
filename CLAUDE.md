@@ -72,7 +72,7 @@ src/test/java/com/lantz/mcpserver/
 ├── config/  McpAutoConfigurationTest (HTTP + stdio slices), McpToolProviderTest
 ├── controller/McpControllerTest   MockMvc, McpService mocked
 └── service/
-    ├── McpHttpIntegrationTest     real Tomcat: LangChain4j langchain4j-mcp 1.23.0-beta33 client
+    ├── McpHttpIntegrationTest     real Tomcat: LangChain4j langchain4j-mcp 1.24.1-beta34 client
     │                              (auto-detect + pinned 2025-11-25/06-18/03-26): tools/list typed
     │                              schemas, tools/call success + isError, prompts; raw HTTP: version
     │                              negotiation, session 400/404/DELETE, Accept/415, GET 405, Origin,
