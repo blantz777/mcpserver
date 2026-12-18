@@ -265,3 +265,11 @@ transport beans are wired automatically once a `McpToolProvider` bean is present
 
 Provide a `McpToolProvider` bean — `McpAutoConfiguration` wires it into the correct transport
 automatically.
+
+## Licence headers
+
+Every new file carries the licence notice (cluster-build#55; the rule is in `~/git/ai/CLAUDE.md`,
+"Licence headers on every new file"). Java: Spotless adds it on compile. Shell, Python, JavaScript
+and TypeScript: add `# SPDX-License-Identifier: LGPL-3.0-or-later` and
+`# Copyright (C) 2026 Brian Lantz` (`//` in JS/TS) after any `#!` line, or run
+`python3 ../cluster-build/ops/lint/licence_headers.py apply .`. CI's lint fails a push without them.
