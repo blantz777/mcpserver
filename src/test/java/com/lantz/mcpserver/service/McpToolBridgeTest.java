@@ -190,6 +190,25 @@ class McpToolBridgeTest {
     }
   }
 
+  @Test
+  void aToolsEffectReachesTheSdkAsAnnotations() {
+    com.lantz.mcpserver.config.McpToolProvider.TOOL_CATALOG_CACHE.clear();
+    final com.lantz.mcpserver.config.McpToolProvider provider =
+        () ->
+            List.of(
+                com.lantz.mcp.api.ToolDefinition.of(
+                        "wipe", "Deletes.", List.of(), p -> false, (a, k) -> TestTools.text("x"))
+                    .withEffect(com.lantz.mcp.api.ToolEffect.DESTROYS));
+    try {
+      final McpSchema.Tool tool =
+          new McpToolBridge(provider, "mcp:").toolSpecifications().getFirst().tool();
+      assertThat(tool.annotations().readOnlyHint()).isFalse();
+      assertThat(tool.annotations().destructiveHint()).isTrue();
+    } finally {
+      com.lantz.mcpserver.config.McpToolProvider.TOOL_CATALOG_CACHE.clear();
+    }
+  }
+
   /** A provider whose tool list changes, as an MCP server that connects late makes it. */
   static final class ChangingTools implements com.lantz.mcpserver.config.McpToolProvider {
     volatile List<String> names = List.of("a", "b");

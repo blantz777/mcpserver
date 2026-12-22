@@ -229,6 +229,7 @@ tools (`getToolInfo()`), prompts (`getPromptInfo()` / `getPrompt()`), tool execu
 | `notifications/*` | 202 |
 | `ping`, `logging/setLevel` | Handled by the SDK |
 | `tools/list`, `tools/call` | From `getToolInfo()` / `dispatchToolCall()`; a thrown exception or a `ToolErrors` block → `isError: true` |
+| Tool annotations | A tool whose `ToolDefinition.effect()` is stated is listed with `annotations`: `READS` → `readOnlyHint: true`; `WRITES` → `readOnlyHint: false`, `destructiveHint: false`; `DESTROYS` → `readOnlyHint: false`, `destructiveHint: true`. `UNSTATED` (the default) lists none |
 | `prompts/list`, `prompts/get` | From `getPromptInfo()` / `getPrompt()` (both transports); unknown prompt → `-32602` |
 | unknown method | JSON-RPC error `-32601` |
 | `DELETE /mcp` | Ends the session |

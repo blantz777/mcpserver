@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.lantz.mcp.api.ToolDefinition;
+import com.lantz.mcp.api.ToolEffect;
 import com.lantz.mcp.api.ToolParameter;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -162,6 +163,40 @@ class McpToolProviderTest {
     assertThatThrownBy(() -> p.dispatchToolCall("bad_tool", F.objectNode(), "k"))
         .isInstanceOf(RuntimeException.class)
         .hasMessage("tool blew up");
+  }
+
+  // ── getToolInfo() — annotations from the tool's effect ───────────────────
+
+  @Test
+  void getToolInfo_saysNothingAboutAToolWithNoStatedEffect() {
+    assertThat(provider.getToolInfo().path("tools").get(0).has("annotations")).isFalse();
+  }
+
+  @Test
+  void getToolInfo_marksAReadingToolReadOnlyAndNothingElse() {
+    McpToolProvider p = () -> List.of(imageTool.withEffect(ToolEffect.READS));
+    var annotations = p.getToolInfo().path("tools").get(0).path("annotations");
+    assertAll(
+        () -> assertThat(annotations.path("readOnlyHint").asBoolean(false)).isTrue(),
+        () -> assertThat(annotations.has("destructiveHint")).isFalse());
+  }
+
+  @Test
+  void getToolInfo_marksAWritingToolNeitherReadOnlyNorDestructive() {
+    McpToolProvider p = () -> List.of(imageTool.withEffect(ToolEffect.WRITES));
+    var annotations = p.getToolInfo().path("tools").get(0).path("annotations");
+    assertAll(
+        () -> assertThat(annotations.path("readOnlyHint").asBoolean(true)).isFalse(),
+        () -> assertThat(annotations.path("destructiveHint").asBoolean(true)).isFalse());
+  }
+
+  @Test
+  void getToolInfo_marksADestroyingToolDestructive() {
+    McpToolProvider p = () -> List.of(imageTool.withEffect(ToolEffect.DESTROYS));
+    var annotations = p.getToolInfo().path("tools").get(0).path("annotations");
+    assertAll(
+        () -> assertThat(annotations.path("readOnlyHint").asBoolean(true)).isFalse(),
+        () -> assertThat(annotations.path("destructiveHint").asBoolean(false)).isTrue());
   }
 
   // ── getToolInfo() — catalog building ─────────────────────────────────────

@@ -21,6 +21,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.lantz.mcp.api.ToolDefinition;
+import com.lantz.mcp.api.ToolEffect;
 import com.lantz.mcp.api.ToolParameter;
 import java.util.List;
 import java.util.Map;
@@ -297,6 +298,17 @@ public interface McpToolProvider {
     return message;
   }
 
+  /** MCP tool annotations: what a client may assume before it asks the person. */
+  private static void annotate(final ObjectNode tool, final ToolEffect effect) {
+    if (effect != ToolEffect.UNSTATED) {
+      final ObjectNode annotations = tool.putObject("annotations");
+      annotations.put("readOnlyHint", effect.readOnly());
+      if (!effect.readOnly()) {
+        annotations.put("destructiveHint", effect == ToolEffect.DESTROYS);
+      }
+    }
+  }
+
   private static ObjectNode buildCatalog(final List<ToolDefinition> defs) {
     final JsonNodeFactory nodeFactory = JsonNodeFactory.instance;
     final ArrayNode tools = nodeFactory.arrayNode();
@@ -321,6 +333,7 @@ public interface McpToolProvider {
       final ObjectNode tool =
           nodeFactory.objectNode().put("name", def.name()).put("description", def.description());
       tool.set("inputSchema", inputSchema);
+      annotate(tool, def.effect());
       tools.add(tool);
     }
 
