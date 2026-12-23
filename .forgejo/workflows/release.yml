@@ -1,0 +1,20 @@
+# Forgejo Actions: publishes this library's tagged release to Maven Central on the defiant runner.
+# The same file is in each releasable library as .forgejo/workflows/release.yml; the copy in
+# cluster-build/ops/release/release.yml is the original (cluster-build/ops/release/README.md).
+# It runs no third-party actions and holds no secret: ci-release.sh reads them from files on defiant.
+name: release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+jobs:
+  release:
+    runs-on: defiant
+    timeout-minutes: 60
+    steps:
+      - name: publish to Maven Central
+        run: >-
+          ~/git/ai/cluster-build/ops/release/ci-release.sh
+          "${{ github.event.repository.name }}"
+          "${{ github.ref_name }}"

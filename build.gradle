@@ -2,6 +2,7 @@ plugins {
     id 'java-library'
     id 'jacoco'
     id 'maven-publish'
+    id 'com.vanniktech.maven.publish' version '0.37.0'
     id 'pmd'
     id 'com.diffplug.spotless'     version '8.10.4'
     id 'org.owasp.dependencycheck' version '12.1.3'
@@ -124,8 +125,6 @@ java {
     // Target Java 27 bytecode: consumers need Java 27+.
     sourceCompatibility = JavaVersion.VERSION_27
     targetCompatibility = JavaVersion.VERSION_27
-    withSourcesJar()
-    withJavadocJar()
 }
 
 repositories {
@@ -236,32 +235,66 @@ check.dependsOn jacocoTestCoverageVerification
 // ── Javadoc expansion ─────────────────────────────────────────────────────────
 // After the javadoc JAR is built, expand it into javadoc/ at the project root so
 // the rendered HTML is browsable without extracting the JAR manually.
+// The javadoc jar is made by the publishing plugin (plainJavadocJar), which registers it after
+// this script has run: it is named here, not looked up.
 tasks.register('expandJavadoc', Copy) {
-    dependsOn tasks.named('javadocJar')
+    dependsOn 'plainJavadocJar'
     doFirst { delete layout.projectDirectory.dir('javadoc') }
-    from zipTree(tasks.named('javadocJar').get().archiveFile)
+    from { zipTree(tasks.named('plainJavadocJar').get().archiveFile) }
     into layout.projectDirectory.dir('javadoc')
 }
 
-tasks.named('javadocJar') { finalizedBy expandJavadoc }
+tasks.matching { it.name == 'plainJavadocJar' }.configureEach { finalizedBy 'expandJavadoc' }
 
 clean.doLast { delete layout.projectDirectory.dir('javadoc') }
 
 // ── Publishing ────────────────────────────────────────────────────────────────
-publishing {
-    publications {
-        maven(MavenPublication) {
-            groupId    = 'net.blantz'
-            artifactId = 'mcpserver'
-            from components.java
-
-            pom {
-                name        = 'MCP Server Library'
-                description = 'Reusable Spring MVC MCP (Model Context Protocol) server built on ' +
-                              'the official MCP Java SDK — Streamable HTTP and stdio transports'
+// Publishing (cluster-build#88). Snapshots go to the ai organization's Maven registry on Forgejo
+// (`publishAllPublicationsToForgejoRepository`, run by CI after a green check on master); a tagged
+// release goes to Maven Central through the Central Portal (`publishToMavenCentral`, run by
+// cluster-build's ops/release). The Central token and the signing key are Gradle properties the
+// release job sets from files outside any repo: mavenCentralUsername, mavenCentralPassword,
+// signingInMemoryKey (and signingInMemoryKeyPassword). Without a signing key nothing is signed,
+// which is right for snapshots and for publishToMavenLocal. The plugin makes the sources and
+// javadoc jars (sourcesJar, plainJavadocJar) and the publication, named maven.
+mavenPublishing {
+    configure(new com.vanniktech.maven.publish.JavaLibrary(
+        new com.vanniktech.maven.publish.JavadocJar.Javadoc(),
+        new com.vanniktech.maven.publish.SourcesJar.Sources()))
+    publishToMavenCentral()
+    if (providers.gradleProperty('signingInMemoryKey').isPresent()) {
+        signAllPublications()
+    }
+    coordinates('net.blantz', 'mcpserver', version.toString())
+    pom {
+        name        = 'MCP Server Library'
+        description = 'Reusable Spring MVC MCP (Model Context Protocol) server built on ' +
+                      'the official MCP Java SDK — Streamable HTTP and stdio transports'
+        inceptionYear = '2026'
+        url = 'https://github.com/blantz777/mcpserver'
+        licenses {
+            license {
+                name = 'GNU Lesser General Public License v3.0 or later'
+                url = 'https://www.gnu.org/licenses/lgpl-3.0.html'
+                distribution = 'repo'
             }
         }
+        developers {
+            developer {
+                id = 'blantz777'
+                name = 'Brian Lantz'
+                url = 'https://github.com/blantz777'
+            }
+        }
+        scm {
+            url = 'https://github.com/blantz777/mcpserver'
+            connection = 'scm:git:https://github.com/blantz777/mcpserver.git'
+            developerConnection = 'scm:git:ssh://git@github.com/blantz777/mcpserver.git'
+        }
     }
+}
+
+publishing {
     repositories {
         maven {
             // net.blantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
