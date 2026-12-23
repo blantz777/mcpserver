@@ -116,7 +116,7 @@ tasks.named('pmdTest') { enabled = false }
 tasks.named('pmdMain') { mustRunAfter test }
 
 group = 'net.blantz'
-version = '2.1.2-SNAPSHOT'
+version = '2.1.2'
 
 java {
 //    toolchain {
