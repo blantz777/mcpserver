@@ -71,7 +71,7 @@ tasks.withType(JavaCompile).configureEach {
             disable('NullAway')
         } else {
             error('NullAway')
-            option('NullAway:AnnotatedPackages', 'com.lantz')
+            option('NullAway:AnnotatedPackages', 'net.blantz')
         }
     }
 }
@@ -114,7 +114,7 @@ pmd {
 tasks.named('pmdTest') { enabled = false }
 tasks.named('pmdMain') { mustRunAfter test }
 
-group = 'com.lantz'
+group = 'net.blantz'
 version = '2.1.1-SNAPSHOT'
 
 java {
@@ -130,7 +130,7 @@ java {
 
 repositories {
     maven {
-        // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+        // net.blantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
         // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
         name = 'forgejo'
         url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
@@ -139,12 +139,12 @@ repositories {
             username = providers.gradleProperty('forgejoMavenUser').orNull
             password = providers.gradleProperty('forgejoMavenToken').orNull
         }
-        content { includeGroup 'com.lantz' }
+        content { includeGroup 'net.blantz' }
     }
     mavenCentral()
 }
 
-// com.lantz:* are snapshots: check the registry on every build instead of caching for 24 h.
+// net.blantz:* are snapshots: check the registry on every build instead of caching for 24 h.
 configurations.configureEach {
     resolutionStrategy.cacheChangingModulesFor 0, 'seconds'
 }
@@ -186,7 +186,7 @@ dependencies {
 
     // ToolDefinition, ToolParameter, ToolExecutor — shared tool model defined in mcp-api.
     // Declared as 'api' so consumers of mcpserver get these types transitively.
-    api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'
+    api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'
 
     // MCP protocol engine: JSON-RPC, lifecycle/version negotiation, sessions, Streamable HTTP
     // (servlet) and stdio transports. Implementation detail — no SDK type is in the public API.
@@ -251,7 +251,7 @@ clean.doLast { delete layout.projectDirectory.dir('javadoc') }
 publishing {
     publications {
         maven(MavenPublication) {
-            groupId    = 'com.lantz'
+            groupId    = 'net.blantz'
             artifactId = 'mcpserver'
             from components.java
 
@@ -264,7 +264,7 @@ publishing {
     }
     repositories {
         maven {
-            // com.lantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
+            // net.blantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
             // Credentials in ~/.gradle/gradle.properties: forgejoMavenUser, forgejoMavenToken.
             name = 'forgejo'
             url = 'http://synology.blantz.net:3000/api/packages/ai/maven'
@@ -273,7 +273,7 @@ publishing {
                 username = providers.gradleProperty('forgejoMavenUser').orNull
                 password = providers.gradleProperty('forgejoMavenToken').orNull
             }
-            content { includeGroup 'com.lantz' }
+            content { includeGroup 'net.blantz' }
         }
     }
 }
@@ -285,7 +285,7 @@ publishing {
 pitest {
     pitestVersion = '1.30.2'
     junit5PluginVersion = '1.2.3'
-    targetClasses = ['com.lantz.*']
+    targetClasses = ['net.blantz.*']
     excludedTestClasses = ['*LiveTest']
     // StdioMcpServer.serveThenClose: serve(), then the SDK server's close at stdin EOF. The session
     // has nothing in flight by then and the stdio transport's close is a no-op: no test can see it.

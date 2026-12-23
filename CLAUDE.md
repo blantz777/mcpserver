@@ -19,7 +19,7 @@ Inside the cluster, build through the composite build: `cd ~/git/ai/cluster-buil
 mcpserver` checks this library plus every build that depends on it (frontend-protocols, mcpsample,
 git-agent, Ai-router) against its source — no publish round trip.
 
-Artifact coordinates: **`com.lantz:mcpserver:2.1.1-SNAPSHOT`**
+Artifact coordinates: **`net.blantz:mcpserver:2.1.1-SNAPSHOT`**
 
 ## Key dependency notes
 
@@ -34,9 +34,9 @@ Artifact coordinates: **`com.lantz:mcpserver:2.1.1-SNAPSHOT`**
   fail on it at runtime.
 - **`api` Jackson** — `jackson-databind` is part of the public API surface (`ArrayNode`,
   `ObjectNode` appear in `McpToolProvider` and `ToolDefinition` method signatures).
-- **`api 'com.lantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
+- **`api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
   `ToolParameter` with JSON Schema types, `ToolExecutor`, `ToolErrors`) lives in the framework-free
-  `mcp-api` library, package `com.lantz.mcp.api`, re-exported as `api`. Since 2.0.0 mcpserver no
+  `mcp-api` library, package `net.blantz.mcp.api`, re-exported as `api`. Since 2.0.0 mcpserver no
   longer depends on mcpclient, so a server no longer starts an `ExternalMcpRegistry` it never uses.
   A tool whose content is marked with `ToolErrors` is reported with `isError: true`.
 - No Spring Boot plugin — this is a `java-library`, not an executable JAR.
@@ -44,7 +44,7 @@ Artifact coordinates: **`com.lantz:mcpserver:2.1.1-SNAPSHOT`**
 ## Source layout
 
 ```
-src/main/java/com/lantz/mcpserver/
+src/main/java/net/blantz/mcpserver/
 ├── config/
 │   ├── McpAutoConfiguration.java   registers McpService + McpController (servlet web app,
 │   │                               mcp.server.http not false) or StdioMcpServer (no Spring MVC, or
@@ -68,7 +68,7 @@ src/main/java/com/lantz/mcpserver/
     ├── StdioMcpServer.java         CommandLineRunner: reads stdin line by line, feeds the SDK session
     └── StdioTransportProvider.java single-session SDK transport writing one JSON line per message
 
-src/test/java/com/lantz/mcpserver/
+src/test/java/net/blantz/mcpserver/
 ├── config/  McpAutoConfigurationTest (HTTP + stdio slices), McpToolProviderTest
 ├── controller/McpControllerTest   MockMvc, McpService mocked
 └── service/
@@ -92,12 +92,12 @@ McpAutoConfiguration
   ├── servlet web app with Spring MVC, mcp.server.http=true or absent → McpService + McpController (HTTP)
   └── no Spring MVC on the classpath, or mcp.server.http=false        → StdioMcpServer            (stdio)
 
-McpController (@RestController, @RequestMapping("/mcp"))   [com.lantz.mcpserver.controller]
+McpController (@RestController, @RequestMapping("/mcp"))   [net.blantz.mcpserver.controller]
       │  delegates all logic to
-McpService                                                 [com.lantz.mcpserver.service]
-StdioMcpServer (CommandLineRunner)                         [com.lantz.mcpserver.service]
+McpService                                                 [net.blantz.mcpserver.service]
+StdioMcpServer (CommandLineRunner)                         [net.blantz.mcpserver.service]
       │
-      │  McpToolProvider (SAM interface)                   [com.lantz.mcpserver.config]
+      │  McpToolProvider (SAM interface)                   [net.blantz.mcpserver.config]
       │      toolDefinitions()        ← IMPLEMENT THIS (required)
       │      mcpServerName()          ← override for custom server identity (optional)
       │      mcpServerVersion()       ← override for custom server version  (optional)
@@ -111,13 +111,13 @@ StdioMcpServer (CommandLineRunner)                         [com.lantz.mcpserver.
       │          ├── default getPrompt(name, args)        → prompts/get response ObjectNode
       │          └── default buildPromptMessage(tool, args) → slash-command message text
       │
-      └── ToolDefinition (per-tool, from mcp-api)          [com.lantz.mcp.api]
+      └── ToolDefinition (per-tool, from mcp-api)          [net.blantz.mcp.api]
               name()          → MCP tool identifier
               description()   → LLM-readable description (appears in tools/list)
-              parameters()    → List<ToolParameter> → inputSchema [com.lantz.mcp.api]
+              parameters()    → List<ToolParameter> → inputSchema [net.blantz.mcp.api]
               needsNarration()→ whether the result should be LLM-narrated (default false)
               hasTool(prompt) → Predicate<String>
-              executeTool(args, memoryKey) → ToolExecutor → ArrayNode  [com.lantz.mcp.api]
+              executeTool(args, memoryKey) → ToolExecutor → ArrayNode  [net.blantz.mcp.api]
 ```
 
 ## Implementing McpToolProvider
@@ -229,7 +229,7 @@ Tests use:
 ## Using in ai-router (or any Spring Boot app)
 
 ```groovy
-implementation 'com.lantz:mcpserver:2.1.1-SNAPSHOT'
+implementation 'net.blantz:mcpserver:2.1.1-SNAPSHOT'
 ```
 
 Builds inside `~/git/ai/cluster-build` get the library from source; a standalone build resolves the
@@ -251,14 +251,14 @@ mcp.server.http=true
 # mcp.server.http=false
 ```
 
-If your app's base package doesn't include `com.lantz.mcpserver`, explicitly scan it:
+If your app's base package doesn't include `net.blantz.mcpserver`, explicitly scan it:
 ```java
 @SpringBootApplication
-@ComponentScan({"com.yourapp", "com.lantz.mcpserver"})
+@ComponentScan({"com.yourapp", "net.blantz.mcpserver"})
 public class Application { … }
 ```
 
-`com.lantz.mcpserver` covers all subpackages (`config`, `controller`, `service`) so a single
+`net.blantz.mcpserver` covers all subpackages (`config`, `controller`, `service`) so a single
 scan entry is sufficient. Note that auto-configuration (`McpAutoConfiguration`) is registered via
 `META-INF/spring/...AutoConfiguration.imports`, so for a standard `@SpringBootApplication` the
 transport beans are wired automatically once a `McpToolProvider` bean is present.

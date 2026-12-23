@@ -28,7 +28,7 @@ they are advertised and invoked.
 
 **Light footprint.** Spring (`spring-webmvc`, `spring-boot`) and SLF4J are `compileOnly` —
 provided by your app at runtime. The library itself brings two `api` dependencies transitively:
-`jackson-databind` and `com.lantz:mcp-api` (the framework-free tool model: `ToolDefinition` /
+`jackson-databind` and `net.blantz:mcp-api` (the framework-free tool model: `ToolDefinition` /
 `ToolParameter` / `ToolExecutor` / `ToolErrors`).
 
 ---
@@ -52,20 +52,20 @@ repositories {
             username = providers.gradleProperty('forgejoMavenUser').orNull
             password = providers.gradleProperty('forgejoMavenToken').orNull
         }
-        content { includeGroup 'com.lantz' }
+        content { includeGroup 'net.blantz' }
     }
     mavenCentral()
 }
 
 dependencies {
-    implementation 'com.lantz:mcpserver:2.1.1-SNAPSHOT'
+    implementation 'net.blantz:mcpserver:2.1.1-SNAPSHOT'
 }
 ```
 
 **`pom.xml`**
 ```xml
 <dependency>
-    <groupId>com.lantz</groupId>
+    <groupId>net.blantz</groupId>
     <artifactId>mcpserver</artifactId>
     <version>2.1.1-SNAPSHOT</version>
 </dependency>
@@ -118,11 +118,11 @@ mcp.server.http=true
 
 `McpAutoConfiguration` reads this property and registers the correct bean automatically — no
 explicit `@Bean` registration needed. If your app's base package doesn't cover
-`com.lantz.mcpserver`, add a scan entry:
+`net.blantz.mcpserver`, add a scan entry:
 
 ```java
 @SpringBootApplication
-@ComponentScan({"com.example.myapp", "com.lantz.mcpserver"})
+@ComponentScan({"com.example.myapp", "net.blantz.mcpserver"})
 public class MyApplication {
     public static void main(String[] args) {
         SpringApplication.run(MyApplication.class, args);
@@ -130,7 +130,7 @@ public class MyApplication {
 }
 ```
 
-`com.lantz.mcpserver` covers all subpackages (`config`, `controller`, `service`) so one entry
+`net.blantz.mcpserver` covers all subpackages (`config`, `controller`, `service`) so one entry
 is sufficient.
 
 ### 3. Configure Claude Code (or any MCP client)
@@ -151,7 +151,7 @@ Add to `~/.claude/settings.json`:
 
 ## Core concepts
 
-### `ToolDefinition` — `com.lantz.mcp.api` (provided by the mcp-api dependency)
+### `ToolDefinition` — `net.blantz.mcp.api` (provided by the mcp-api dependency)
 
 Each tool is fully self-contained in a `ToolDefinition`:
 
@@ -184,7 +184,7 @@ ToolDefinition.of(
 )
 ```
 
-### `McpToolProvider` — `com.lantz.mcpserver.config`
+### `McpToolProvider` — `net.blantz.mcpserver.config`
 
 Implement only `toolDefinitions()`. The interface provides everything else:
 
@@ -212,7 +212,7 @@ mcpServerVersion()             ← override for a custom server version  (option
 @Override public String mcpServerVersion() { return "2.1.0"; }
 ```
 
-### `McpController` / `McpService` — `com.lantz.mcpserver.controller` / `.service`
+### `McpController` / `McpService` — `net.blantz.mcpserver.controller` / `.service`
 
 Since 2.1.0 the protocol is implemented by the official
 [MCP Java SDK](https://github.com/modelcontextprotocol/java-sdk) (`io.modelcontextprotocol.sdk:mcp-core`
