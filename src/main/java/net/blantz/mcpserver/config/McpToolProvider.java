@@ -292,7 +292,7 @@ public interface McpToolProvider {
     if (params.isEmpty()) {
       message = "Use tool: " + tool.name();
     } else {
-      final String firstValue = args.path(params.getFirst().name()).asText("").strip();
+      final String firstValue = args.path(params.get(0).name()).asText("").strip();
       message = "Use " + tool.name() + ": " + firstValue;
     }
     return message;

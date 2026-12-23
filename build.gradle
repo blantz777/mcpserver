@@ -127,6 +127,11 @@ java {
     targetCompatibility = JavaVersion.VERSION_27
 }
 
+// The published classes are Java 17 bytecode and use only Java 17's API and language, so projects
+// on Java 17 and newer can use the library (cluster-build#88); 17 is also the lowest Java its own
+// dependencies run on. The build itself, and the tests, are on Java 27.
+tasks.named('compileJava') { options.release = 17 }
+
 repositories {
     maven {
         // net.blantz:* snapshots: the ai organization's Maven registry on Forgejo (plain HTTP, LAN).
@@ -185,7 +190,7 @@ dependencies {
 
     // ToolDefinition, ToolParameter, ToolExecutor — shared tool model defined in mcp-api.
     // Declared as 'api' so consumers of mcpserver get these types transitively.
-    api 'net.blantz:mcp-api:1.0.1'
+    api 'net.blantz:mcp-api:1.0.2'
 
     // MCP protocol engine: JSON-RPC, lifecycle/version negotiation, sessions, Streamable HTTP
     // (servlet) and stdio transports. Implementation detail — no SDK type is in the public API.

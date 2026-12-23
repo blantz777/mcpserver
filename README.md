@@ -58,7 +58,7 @@ repositories {
 }
 
 dependencies {
-    implementation 'net.blantz:mcpserver:2.1.1-SNAPSHOT'
+    implementation 'net.blantz:mcpserver:2.1.2'
 }
 ```
 

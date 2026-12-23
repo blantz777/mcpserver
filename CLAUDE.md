@@ -19,12 +19,14 @@ Inside the cluster, build through the composite build: `cd ~/git/ai/cluster-buil
 mcpserver` checks this library plus every build that depends on it (frontend-protocols, mcpsample,
 git-agent, Ai-router) against its source — no publish round trip.
 
-Artifact coordinates: **`net.blantz:mcpserver:2.1.1-SNAPSHOT`**
+Artifact coordinates: **`net.blantz:mcpserver:2.1.2`** on Maven Central (the newest release; master is the next
+`-SNAPSHOT`, published to the Forgejo registry)
 
 ## Key dependency notes
 
-- **Java 27 bytecode target** — `sourceCompatibility = 27` / `targetCompatibility = 27`, so
-  consumers need Java 27+.
+- **Java 17 bytecode target** — `compileJava` has `options.release = 17`, so the published
+  classes run on Java 17 and newer and main code may use only Java 17's language and API (no
+  `List.getFirst()`, no pattern `switch`). The build and the tests are on Java 27.
 - **`compileOnly` Spring** — `spring-webmvc`, `spring-boot`, `spring-boot-autoconfigure`, the
   Jakarta servlet API, and `slf4j-api` are declared `compileOnly`. They must be present in the
   consuming application's runtime classpath (any Spring Boot web app provides them automatically).
@@ -34,7 +36,7 @@ Artifact coordinates: **`net.blantz:mcpserver:2.1.1-SNAPSHOT`**
   fail on it at runtime.
 - **`api` Jackson** — `jackson-databind` is part of the public API surface (`ArrayNode`,
   `ObjectNode` appear in `McpToolProvider` and `ToolDefinition` method signatures).
-- **`api 'net.blantz:mcp-api:1.0.1'`** — the shared tool model (`ToolDefinition`,
+- **`api 'net.blantz:mcp-api:1.0.2'`** — the shared tool model (`ToolDefinition`,
   `ToolParameter` with JSON Schema types, `ToolExecutor`, `ToolErrors`) lives in the framework-free
   `mcp-api` library, package `net.blantz.mcp.api`, re-exported as `api`. Since 2.0.0 mcpserver no
   longer depends on mcpclient, so a server no longer starts an `ExternalMcpRegistry` it never uses.
@@ -229,7 +231,7 @@ Tests use:
 ## Using in ai-router (or any Spring Boot app)
 
 ```groovy
-implementation 'net.blantz:mcpserver:2.1.1-SNAPSHOT'
+implementation 'net.blantz:mcpserver:2.1.2'
 ```
 
 Builds inside `~/git/ai/cluster-build` get the library from source; a standalone build resolves the
