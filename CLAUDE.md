@@ -233,7 +233,7 @@ implementation 'net.blantz:mcpserver:2.1.1-SNAPSHOT'
 ```
 
 Builds inside `~/git/ai/cluster-build` get the library from source; a standalone build resolves the
-snapshot from the Forgejo Maven registry (apps get the repository from `lantz.app-conventions`;
+snapshot from the Forgejo Maven registry (apps get the repository from `net.blantz.app-conventions`;
 credentials `forgejoMavenUser` / `forgejoMavenToken` in `~/.gradle/gradle.properties`).
 
 Set the transport in `application.properties`:
