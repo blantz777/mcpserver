@@ -185,7 +185,7 @@ dependencies {
 
     // ToolDefinition, ToolParameter, ToolExecutor — shared tool model defined in mcp-api.
     // Declared as 'api' so consumers of mcpserver get these types transitively.
-    api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'
+    api 'net.blantz:mcp-api:1.0.1'
 
     // MCP protocol engine: JSON-RPC, lifecycle/version negotiation, sessions, Streamable HTTP
     // (servlet) and stdio transports. Implementation detail — no SDK type is in the public API.

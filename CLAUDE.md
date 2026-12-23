@@ -34,7 +34,7 @@ Artifact coordinates: **`net.blantz:mcpserver:2.1.1-SNAPSHOT`**
   fail on it at runtime.
 - **`api` Jackson** — `jackson-databind` is part of the public API surface (`ArrayNode`,
   `ObjectNode` appear in `McpToolProvider` and `ToolDefinition` method signatures).
-- **`api 'net.blantz:mcp-api:1.0.1-SNAPSHOT'`** — the shared tool model (`ToolDefinition`,
+- **`api 'net.blantz:mcp-api:1.0.1'`** — the shared tool model (`ToolDefinition`,
   `ToolParameter` with JSON Schema types, `ToolExecutor`, `ToolErrors`) lives in the framework-free
   `mcp-api` library, package `net.blantz.mcp.api`, re-exported as `api`. Since 2.0.0 mcpserver no
   longer depends on mcpclient, so a server no longer starts an `ExternalMcpRegistry` it never uses.
